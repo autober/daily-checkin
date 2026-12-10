@@ -2,6 +2,12 @@
 
 An Android accessibility helper for daily check-ins and monthly ShopeePay JomPAY bill preparation. Built with Java and Android platform widgets, without third-party app libraries.
 
+> **Read before installing:** This app uses sensitive accessibility permissions. Banking apps or security software may flag the app or its permissions as risky and may restrict banking access. Automatic accessibility switching does not guarantee compatibility or safety. Install and use at your own risk. Read the [installation guide and risk warnings](INSTALL.md) and the [disclaimer and limitation of liability](DISCLAIMER.md) before proceeding.
+
+## Install on another phone
+
+Follow [INSTALL.md](INSTALL.md) for the complete build, USB installation, permissions, bill setup, safe first test and removal instructions. Each phone needs its own configuration; this repository does not include anyone's bill references or account data.
+
 ## Features
 
 - **Daily:** choose Shopee, Starbucks and ShopeePay independently; adjust the daily run time and review results.
@@ -31,13 +37,7 @@ The APK is generated under `build/outputs/apk/debug/`. The repository does not i
 
 ## Device setup
 
-Install the APK and allow notifications. For automatic accessibility switching, grant the app its requested secure-settings permission once from an authorized USB-debugging computer:
-
-```powershell
-adb shell pm grant com.dailycheckin.app android.permission.WRITE_SECURE_SETTINGS
-```
-
-The permission allows the helper to enable its accessibility service for a run and disable it when idle. Accessibility can also be enabled manually in Android settings. The device must be unlocked for a run. The prompt offers Skip and Later; failed daily check-ins have a limited retry policy.
+Do not grant permissions without reading the [permission risks and setup instructions](INSTALL.md#4-understand-and-choose-permissions). The device must be unlocked for a run. The prompt offers Skip and Later; failed daily check-ins have a limited retry policy.
 
 ## Scheduling checks
 
