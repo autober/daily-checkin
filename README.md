@@ -35,6 +35,16 @@ Bill details are stored in private app preferences and Android backup is disable
 
 The shared source uses the neutral package identifier `com.dailycheckin.app`. Builds from this repository install separately from versions with a different package identifier; existing device data is not imported automatically.
 
+## Feedback and bug reports
+
+**[Report a bug](https://github.com/autober/daily-checkin/issues/new?template=bug_report.yml)** · **[Suggest an improvement](https://github.com/autober/daily-checkin/issues/new?template=improvement.yml)** · [Browse existing reports](https://github.com/autober/daily-checkin/issues)
+
+Use the templates to describe the problem or suggestion. Bug reports ask for the app and Android versions, reproduction steps, and expected versus actual results. Screenshots are optional. Submitting an issue requires a GitHub account; downloading the APK does not.
+
+**Issues and attachments are public.** Never post bill references, account details, payment receipts, balances, names, contact information, passwords, PINs, OTPs, tokens, device serials or IMEIs. Use placeholders, and crop or fully redact screenshots, QR codes, barcodes and notification previews. Do not upload full accessibility dumps, preference exports or unreviewed logs. The forms include a required privacy checklist, but cannot detect or remove secrets for you.
+
+Do not make a payment or tap **I've paid** to reproduce a bug. Do not disclose security vulnerabilities or exploit details in a public issue; use a private reporting channel where available. For setup questions, read [INSTALL.md](INSTALL.md) first.
+
 ## Build
 
 Use a JDK compatible with Android Gradle Plugin 8.13 and install Android SDK platform `android-37.0`. Set `ANDROID_HOME` to your SDK directory or create an untracked `local.properties` with `sdk.dir`.

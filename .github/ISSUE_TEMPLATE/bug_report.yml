@@ -1,0 +1,87 @@
+name: Report a bug
+description: Report a problem with installation, check-ins, bill preparation or the interface.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## This report will be public
+        Do not include bill references (Ref-1 or Ref-2), account numbers, names, addresses, phone numbers, email addresses, balances, payment receipts, passwords, PINs, OTPs, tokens, device serials or IMEIs.
+        Screenshots are optional. Crop or fully redact private information and notifications before attaching anything. Do not upload full accessibility dumps, preference exports or unreviewed logs; they may contain screen content and account data.
+        Do not post security vulnerabilities or exploit details in a public issue. Use a private reporting channel where available.
+        Describe the problem using placeholders such as BILL_REFERENCE, never real account details. Do not make a payment or tap **I've paid** just to reproduce a bug.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I checked my title, answers and attachments and removed all personal information and secrets.
+          required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Daily Check-In version
+      description: Find it in Android Settings > Apps > Daily Check-In, or give the release tag you installed. Write unknown if unsure.
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version
+      placeholder: "Android 15"
+    validations:
+      required: true
+  - type: input
+    id: phone-model
+    attributes:
+      label: Phone model (optional)
+      description: Model name only. Do not include a serial number, IMEI, device ID or screenshot of the full About phone page.
+      placeholder: "Manufacturer and model"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Daily check-ins
+        - Monthly bill preparation
+        - Installation or permissions
+        - Theme or interface
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: affected-app
+    attributes:
+      label: Other affected app and version (optional)
+      description: If relevant, give the app name, region and version only. No account details.
+      placeholder: "Shopee Malaysia, version unknown"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a short numbered list with placeholders for private values. Only reproduce the issue if safe; never authorize a payment for testing.
+      placeholder: |
+        1. Open Daily Check-In.
+        2. Choose a tab or action.
+        3. Describe where the problem appears, without private data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Summarize error messages without including account details, references or transaction data.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Extra context or redacted screenshots (optional)
+      description: A screenshot is not required. If you attach one, remove personal information, notification previews, references, balances, QR codes and barcodes first. Do not attach full logs or preference exports.

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation and permissions help
+    url: https://github.com/autober/daily-checkin/blob/main/INSTALL.md
+    about: Read setup instructions and banking-app risk warnings before reporting an installation problem.
