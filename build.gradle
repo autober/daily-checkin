@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+android {
+    namespace 'com.dailycheckin.app'
+    compileSdkVersion 'android-37.0'
+    defaultConfig {
+        applicationId 'com.dailycheckin.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd HH:mm')) // build time
+    }
+}

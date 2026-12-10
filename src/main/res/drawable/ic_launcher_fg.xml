@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- robot head with a tick badge; keep inside the 66dp safe zone (21..87) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- antenna -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M54,27V33" />
+    <path android:fillColor="#D4A94F"
+        android:pathData="M51,25a3,3 0 1 0 6,0a3,3 0 1 0 -6,0z" />
+    <!-- ears -->
+    <path android:fillColor="#D4A94F"
+        android:pathData="M27,46h5v12h-5zM76,46h5v12h-5z" />
+    <!-- head -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M40,33h28a8,8 0 0 1 8,8v22a8,8 0 0 1 -8,8h-28a8,8 0 0 1 -8,-8v-22a8,8 0 0 1 8,-8z" />
+    <!-- eyes -->
+    <path android:fillColor="#2B1D12"
+        android:pathData="M39,49a5,5 0 1 0 10,0a5,5 0 1 0 -10,0zM59,49a5,5 0 1 0 10,0a5,5 0 1 0 -10,0z" />
+    <!-- smile -->
+    <path android:strokeColor="#2B1D12" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M45,60Q54,67 63,60" />
+    <!-- tick badge -->
+    <path android:fillColor="#00704A" android:strokeColor="#2B1D12" android:strokeWidth="3"
+        android:pathData="M63,72a11,11 0 1 0 22,0a11,11 0 1 0 -22,0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M69,72L72.5,75.5L79,69" />
+</vector>

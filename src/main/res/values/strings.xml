@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_description">Opens Shopee, Starbucks and ShopeePay for daily check-ins. Optionally prepares a monthly JomPAY bill in ShopeePay on the 1st by filling biller code and references and pressing Check Bill. You review and make the payment manually.</string>
+</resources>

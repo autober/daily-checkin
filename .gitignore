@@ -1,0 +1,40 @@
+# Machine configuration and local instructions
+local.properties
+local.properties.*
+gradle.properties
+AGENTS.md
+AGENTS.local.md
+CLAUDE.md
+.codex/
+.agents/
+.idea/
+*.iml
+.gradle/
+**/build/
+.gradle-user-home/
+# Signing material and environment secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+credentials*
+secrets*
+# Device data, screenshots and exports
+shared_prefs/
+*.apk
+*.aab
+*.apks
+*.log
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.zip
+.DS_Store
+Thumbs.db
