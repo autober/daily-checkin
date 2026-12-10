@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Runs once at the chosen time (default 9:00). If the phone was locked or an app failed,
+ * Prompts at the chosen time (default 9:00), and runs only after Proceed. If locked or an app failed,
  * it tries again on the next unlock. At most MAX_ATTEMPTS automatic runs a day, so a broken app
  * doesn't take over the phone on every unlock.
  * For each app: launch it, keep tapping the deepest step whose screen is showing,
@@ -43,8 +43,6 @@ public class CheckInService extends AccessibilityService {
     /** Labels of popup close buttons (whole label, lower-cased). */
     private static final String CLOSE = "(close|close button|closed|dismiss|skip|not now|later|maybe later|no thanks|✕|×|x)";
     private static final int MAX_ATTEMPTS = 4; // first run + 3 unlock retries
-    /** "Daily Check-in?" prompt: runs after this unless Skip / Later is tapped. */
-    private static final long PROMPT_MS = 60_000;
 
     /**
      * steps: {screen marker (null = any screen), text to tap}, deepest step last.
@@ -95,14 +93,6 @@ public class CheckInService extends AccessibilityService {
     private boolean billFormSeen, billChecked;
     private int billSlot;
     private String billerValue, ref1Value, ref2Value;
-    private boolean prompting;
-    private final Runnable go = () -> {
-        prompting = false;
-        getSystemService(NotificationManager.class).cancel(2);
-        if (!locked(this) && isDue(this)) start(false);
-        else sleepIfIdle(); // locked during the prompt: ask again at the next unlock
-    };
-
     private final BroadcastReceiver unlock = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (isDue(c)) prompt();
@@ -116,7 +106,11 @@ public class CheckInService extends AccessibilityService {
         IntentFilter back = new IntentFilter(Intent.ACTION_USER_PRESENT);
         back.addAction(Intent.ACTION_SCREEN_ON); // no lock screen: no USER_PRESENT; with one, start() waits for the unlock
         registerReceiver(unlock, back);
-        if (prefs(this).contains("bill_run_slot")) {
+        long approvedAt = prefs(this).getLong("run_approved_at", 0);
+        prefs(this).edit().remove("run_approved_at").apply();
+        if (RunApproval.fresh(approvedAt, System.currentTimeMillis()) && ready(this) && !locked(this)) {
+            start(false);
+        } else if (prefs(this).contains("bill_run_slot")) {
             int slot = prefs(this).getInt("bill_run_slot", 0);
             prefs(this).edit().remove("bill_run_slot").apply();
             startBill(slot);
@@ -160,7 +154,7 @@ public class CheckInService extends AccessibilityService {
      * next unlock got bank apps flagged after a failed run. Only if we can turn back on.
      */
     void sleepIfIdle() {
-        if (current != null || !queue.isEmpty() || prompting || !canControl(this)) return;
+        if (current != null || !queue.isEmpty() || !canControl(this)) return;
         boolean due = isDue(this);
         if (due && locked(this)) return;
         if (due) retryLater(this);
@@ -177,7 +171,9 @@ public class CheckInService extends AccessibilityService {
     static void retryLater(Context c) { retryLater(c, 15); }
 
     static void retryLater(Context c, int minutes) {
-        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, Alarm.class).setAction("retry"), PendingIntent.FLAG_IMMUTABLE);
+        boolean reminder = minutes == 60;
+        PendingIntent pi = PendingIntent.getBroadcast(c, reminder ? 2 : 1,
+                new Intent(c, Alarm.class).setAction(reminder ? "remind" : "retry"), PendingIntent.FLAG_IMMUTABLE);
         c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(
                 AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60_000L, pi);
     }
@@ -234,47 +230,83 @@ public class CheckInService extends AccessibilityService {
     }
 
     static boolean isDue(Context c) {
+        return ready(c) && !hasPendingPrompt(c);
+    }
+
+    private static boolean ready(Context c) {
         Calendar now = Calendar.getInstance();
         int nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         return nowMinutes >= runMinutes(c) && attemptsToday(c) < MAX_ATTEMPTS && anyUndone(c)
                 && System.currentTimeMillis() >= prefs(c).getLong("snooze_until", 0);
     }
 
-    /** Unlocked phone: show "Daily Check-in?" with Skip / Later (1h); check in after PROMPT_MS if ignored. */
+    private static boolean hasPendingPrompt(Context c) {
+        return RunApproval.pending(today(), prefs(c).getString("prompt_date", ""), prefs(c).getString("prompt_id", ""));
+    }
+
+    private static void clearPrompt(Context c) {
+        prefs(c).edit().remove("prompt_date").remove("prompt_id").apply();
+        c.getSystemService(NotificationManager.class).cancel(2);
+    }
+
+    /** Approval comes only from the explicit Proceed action; no countdown starts a run. */
+    static boolean approve(Context c, String suppliedId) {
+        boolean matches = RunApproval.matches(today(), prefs(c).getString("prompt_date", ""),
+                prefs(c).getString("prompt_id", ""), suppliedId);
+        if (!matches) return false;
+        clearPrompt(c); // consume once, including an expired or locked-device attempt
+        if (!ready(c) || locked(c)) {
+            if (instance != null) instance.sleepIfIdle();
+            return false;
+        }
+        if (instance != null && !instance.busy()) {
+            instance.start(false);
+            return true;
+        }
+        if (instance != null) return false;
+        prefs(c).edit().putLong("run_approved_at", System.currentTimeMillis()).apply();
+        if (enable(c)) return true;
+        prefs(c).edit().remove("run_approved_at").apply();
+        return false;
+    }
+
+    /** Wait for the user's Proceed / Later choice, with accessibility off when idle. */
     void prompt() {
-        if (current != null || !queue.isEmpty() || prompting || locked(this)) return;
-        prompting = true;
+        if (current != null || !queue.isEmpty() || hasPendingPrompt(this) || locked(this)) return;
+        String id = java.util.UUID.randomUUID().toString();
+        prefs(this).edit().putString("prompt_date", today()).putString("prompt_id", id).apply();
+        Intent approve = new Intent(this, MainActivity.class).setAction("daily_checkin_proceed")
+                .putExtra("prompt_id", id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent proceed = PendingIntent.getActivity(this, 20, approve,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent open = PendingIntent.getActivity(this, 21, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Action.Builder proceedAction = new Notification.Action.Builder(null, "Proceed", proceed);
+        if (Build.VERSION.SDK_INT >= 31) proceedAction.setAuthenticationRequired(true);
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("prompt", "Check-in prompt", NotificationManager.IMPORTANCE_HIGH));
         nm.notify(2, new Notification.Builder(this, "prompt")
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle(MonthlyBill.due(this) ? "Check-in + monthly bill preparation?" : "Daily Check-in?")
-                .setContentText("Starting in " + PROMPT_MS / 1000 + "s")
-                .addAction(new Notification.Action.Builder(null, "Skip", action("skip")).build())
+                .setContentTitle(MonthlyBill.due(this) ? "Proceed with check-ins and bill preparation?" : "Proceed with daily check-ins?")
+                .setContentText("Tap Proceed to start. Nothing starts until you choose.")
+                .setContentIntent(open)
+                .addAction(proceedAction.build())
                 .addAction(new Notification.Action.Builder(null, "Later (1h)", action("later")).build())
-                .setTimeoutAfter(PROMPT_MS)
                 .build());
-        handler.postDelayed(go, PROMPT_MS);
+        sleepIfIdle();
     }
 
     private PendingIntent action(String a) {
         return PendingIntent.getBroadcast(this, a.hashCode(), new Intent(this, Alarm.class).setAction(a), PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Skip = done trying today; Later = not due for an hour. */
+    /** Later postpones the next explicit Proceed prompt by one hour. */
     static void answer(Context c, String a) {
-        c.getSystemService(NotificationManager.class).cancel(2);
-        if ("skip".equals(a)) {
-            prefs(c).edit().putString("attempts_date", today()).putInt("attempts", MAX_ATTEMPTS).apply();
-        } else {
-            prefs(c).edit().putLong("snooze_until", System.currentTimeMillis() + 60 * 60_000L).apply();
-            if (canControl(c)) retryLater(c, 60);
-        }
-        if (instance != null) {
-            instance.handler.removeCallbacks(instance.go);
-            instance.prompting = false;
-            instance.sleepIfIdle();
-        }
+        if (!"later".equals(a) || !hasPendingPrompt(c)) return;
+        clearPrompt(c);
+        prefs(c).edit().remove("run_approved_at").apply();
+        prefs(c).edit().putLong("snooze_until", System.currentTimeMillis() + 60 * 60_000L).apply();
+        if (canControl(c)) retryLater(c, 60);
+        if (instance != null) instance.sleepIfIdle();
     }
 
     /** all = the "Check in now" button: also redo apps already checked in, and don't count as an attempt. */
@@ -282,6 +314,7 @@ public class CheckInService extends AccessibilityService {
         if (current != null || !queue.isEmpty()) return;
         // locked phone: wait for the unlock broadcast instead
         if (locked(this)) return;
+        clearPrompt(this);
         if (!all) {
             prefs(this).edit().putString("attempts_date", today()).putInt("attempts", attemptsToday() + 1).apply();
         }
@@ -291,7 +324,7 @@ public class CheckInService extends AccessibilityService {
         next();
     }
 
-    boolean busy() { return current != null || !queue.isEmpty() || prompting; }
+    boolean busy() { return current != null || !queue.isEmpty(); }
 
     /** Prepare one bill now, switching ourselves on if needed. False = busy or not permitted. */
     static boolean prepare(Context c, int slot) {
@@ -309,6 +342,7 @@ public class CheckInService extends AccessibilityService {
 
     void startBill(int slot) {
         if (busy() || locked(this) || !MonthlyBill.configured(this, slot) || !MonthlyBill.isOn(this, slot)) return;
+        clearPrompt(this);
         if (Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); // started from "I've paid"
         billSlot = slot;
         results.setLength(0);
@@ -401,10 +435,8 @@ public class CheckInService extends AccessibilityService {
     private void finishBill(String status) {
         handler.removeCallbacks(timeout);
         handler.removeCallbacks(tick);
-        handler.removeCallbacks(go);
         current = null;
         queue.clear();
-        prompting = false;
         prefs(this).edit().putString("bill_" + MonthlyBill.key(billSlot, "status"), status)
                 .putLong("snooze_until", System.currentTimeMillis() + 60 * 60_000L).apply();
         if (results.length() > 0) {
@@ -653,14 +685,15 @@ public class CheckInService extends AccessibilityService {
     public static class Alarm extends BroadcastReceiver {
         /** Daily alarm, or boot (alarms are wiped on reboot, and the service may be off to re-set them). */
         @Override public void onReceive(Context c, Intent i) {
-            if ("skip".equals(i.getAction()) || "later".equals(i.getAction())) { answer(c, i.getAction()); return; }
+            if ("later".equals(i.getAction())) { answer(c, i.getAction()); return; }
             if ("bill_paid".equals(i.getAction())) {
                 c.getSystemService(NotificationManager.class).cancel(3);
                 MonthlyBill.paid(c, i.getIntExtra("slot", 0), i.getStringExtra("month"));
                 return;
             }
             boolean retry = "retry".equals(i.getAction());
-            if (!retry) schedule(c);
+            boolean reminder = "remind".equals(i.getAction());
+            if (!retry && !reminder) schedule(c);
             if (!isDue(c)) return;
             if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) { if (canControl(c)) retryLater(c); return; } // retry alarm was wiped too
             if (instance != null) {

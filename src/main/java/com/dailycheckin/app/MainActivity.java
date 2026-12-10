@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -11,6 +12,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -66,6 +68,21 @@ public class MainActivity extends Activity {
             }
             return insets;
         });
+        handleProceed(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleProceed(intent);
+    }
+
+    private void handleProceed(Intent intent) {
+        if (!"daily_checkin_proceed".equals(intent.getAction())) return;
+        intent.setAction(null);
+        boolean started = CheckInService.approve(this, intent.getStringExtra("prompt_id"));
+        if (!started) android.widget.Toast.makeText(this,
+                "This prompt is no longer ready. Check setup and use Check in now.", android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void applyPalette() {
@@ -107,6 +124,7 @@ public class MainActivity extends Activity {
             body.addView(dailySummary(on || auto));
             body.addView(todayCard());
             body.addView(activityLink());
+            body.addView(helpCard());
         } else {
             if (!on && !auto) body.addView(setupNotice());
             body.addView(monthlyBillCard(on || auto));
@@ -287,6 +305,46 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    private View helpCard() {
+        LinearLayout c = card(CARD);
+        c.addView(text("Help & Feedback", 17, TEXT, true));
+        String version = "Version unavailable";
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            version = "Version " + (info.versionName == null ? "unknown" : info.versionName) + " (" + code + ")";
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        TextView versionLabel = text(version, 13, GREY, false);
+        versionLabel.setPadding(0, dp(4), 0, dp(4));
+        c.addView(versionLabel);
+        LinearLayout links = new LinearLayout(this);
+        links.addView(supportLink("Setup help", "https://github.com/autober/daily-checkin/blob/main/INSTALL.md"), new LinearLayout.LayoutParams(0, dp(48), 1));
+        links.addView(supportLink("Report bug", "https://github.com/autober/daily-checkin/issues/new?template=bug_report.yml"), new LinearLayout.LayoutParams(0, dp(48), 1));
+        links.addView(supportLink("Suggest idea", "https://github.com/autober/daily-checkin/issues/new?template=improvement.yml"), new LinearLayout.LayoutParams(0, dp(48), 1));
+        c.addView(links);
+        c.addView(text("Reports are public. Never include bill references, account details, PINs, OTPs or unredacted screenshots.", 12, GREY, false));
+        return c;
+    }
+
+    private TextView supportLink(String label, String url) {
+        TextView link = text(label, 13, GREEN, true);
+        link.setGravity(Gravity.CENTER);
+        link.setContentDescription(label + ", opens in browser");
+        link.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33146B50), null, rounded(CARD, 8)));
+        link.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (ActivityNotFoundException missing) {
+                TextView address = text(url, 14, TEXT, false);
+                address.setPadding(dp(20), dp(12), dp(20), dp(12));
+                address.setTextIsSelectable(true);
+                new AlertDialog.Builder(this).setTitle("Open this link in a browser")
+                        .setView(address).setPositiveButton("Close", null).show();
+            }
+        });
+        return link;
+    }
+
     private android.widget.Switch appToggle(CheckInService.Task task) {
         android.widget.Switch toggle = new android.widget.Switch(this);
         toggle.setChecked(CheckInService.isOn(this, task));
@@ -339,7 +397,7 @@ public class MainActivity extends Activity {
 
     private void showScheduleHelp() {
         new AlertDialog.Builder(this).setTitle("Your schedule")
-                .setMessage("Check-ins start when unlocked, after a 1-minute prompt with Skip and Later options. Failed apps may retry at a later unlock, up to 4 attempts a day.\n\nOn the 1st, bill preparation follows check-ins at the same time. After paying, tap I've paid to open the next unpaid bill.\n\nAccessibility switches off when idle so bank apps can open normally.")
+                .setMessage("At the scheduled time, tap Proceed to start when unlocked. Later reminds you in an hour. Ignoring the prompt never starts a run. Failed apps may retry at a later unlock, up to 4 attempts a day.\n\nOn the 1st, bill preparation follows check-ins at the same time. After paying, tap I've paid to open the next unpaid bill.\n\nAccessibility switches off while waiting or idle when automatic switching is set up.")
                 .setPositiveButton("Got it", null).show();
     }
 
