@@ -10,11 +10,11 @@ An Android accessibility helper for daily check-ins and monthly ShopeePay JomPAY
 
 Read the warnings above before opening the APK on your Android phone. No source build is required. The repository and release downloads are public; no GitHub account or invitation is required.
 
-Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup, safe first test and removal instructions. Every installation starts without prefilled personal bill details; configure your own references on the phone. The APK includes the three bill slots, not the owner's saved account data. Automatic accessibility switching still requires the optional one-time computer setup described in the guide.
+Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup, safe first test and removal instructions. The APK contains no prefilled personal bill details; configure your own references on a fresh installation. A compatible update preserves that user's existing saved details and settings. The APK includes the three bill slots, not the owner's saved account data. Automatic accessibility switching still requires the optional one-time computer setup described in the guide.
 
 ## Features
 
-- **Daily:** choose Shopee, Starbucks and ShopeePay independently; adjust the daily run time and review results.
+- **Daily:** choose the Malaysian versions of Shopee, Starbucks and ShopeePay independently; adjust the daily run time and review results. Versions for other regions are not configured or verified.
 - **Bills:** configure up to three monthly bills with biller code, Ref-1 and optional Ref-2. Each bill has its own on/off switch.
 - On the 1st, preparation follows daily check-ins at the shared run time. After paying, the user can select **I've paid** to prepare the next enabled, unpaid bill.
 - Light and dark themes, selected using the moon/sun button in the header.
@@ -61,4 +61,4 @@ There are 27 checks covering monthly dates, rollover, paid records, disabled bil
 - Third-party app screens can change. Ambiguous fields and unsupported screens stop preparation for manual completion.
 - Automatic bill preparation is attempted on the 1st only. Subsequent bills depend on the user's **I've paid** action.
 - The complete monthly alarm flow, every error/popup state and payment-to-next-bill handoff have not all been verified on physical devices.
-- Android lint validation has not been completed.
+- The v1.0.0 release build, release vital lint checks and 27 scheduling checks passed. Full Android lint validation and the physical-device scenarios listed above remain incomplete.

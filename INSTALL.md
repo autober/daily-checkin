@@ -23,7 +23,9 @@ The helper is designed to switch its accessibility service off when idle when au
 4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
 5. Open **Daily Check-In** and continue with the permissions and configuration sections below. No computer or compilation is needed just to install this APK. The optional automatic accessibility-switching setup in section 4 still needs a trusted computer; manually enabled accessibility must be turned off by you after use.
 
-The release APK is signed, has debugging disabled, uses package `com.dailycheckin.app` and requires Android 8.0 / API 26 or newer. It includes no personal bill references, account data or phone settings. Each user must enter their own details.
+The release APK is signed, has debugging disabled, uses package `com.dailycheckin.app` and requires Android 8.0 / API 26 or newer. It contains no prefilled personal bill references, account data or phone settings. Each user must enter their own details on a fresh installation; a compatible update preserves existing local details and settings.
+
+The configured third-party apps are the Malaysian versions of Shopee, Starbucks and ShopeePay. Versions for other regions are not configured or verified.
 
 The release also includes `SHA256SUMS.txt`. To verify a downloaded file on Windows, compare its hash with the listed value:
 
@@ -86,7 +88,17 @@ Choose one accessibility setup:
 
 ### Automatic switching — additional privileged access
 
-Only after reading the risks above, grant the additional permission from your trusted computer:
+Only after reading the risks above, grant the additional permission from your trusted computer. Even if you installed the APK directly and skipped section 3, this optional setup needs Android SDK Platform-Tools on the computer. Enable USB debugging on your phone, connect it and approve that trusted computer's debugging prompt. In PowerShell, set the path to `adb`, check that it exists and list connected devices:
+
+```powershell
+$adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+if (!(Test-Path -LiteralPath $adb)) {
+    throw 'Install Android SDK Platform-Tools, then set $adb to the full path of adb.exe.'
+}
+& $adb devices -l
+```
+
+If Platform-Tools is installed elsewhere, change `$adb` to that location. Replace `DEVICE_SERIAL` below with the serial listed for your phone. It must show `device`, not `unauthorized` or `offline`. Then run:
 
 ```powershell
 & $adb -s DEVICE_SERIAL shell pm grant com.dailycheckin.app android.permission.WRITE_SECURE_SETTINGS
@@ -106,7 +118,7 @@ After setup, disconnect the phone and turn off USB debugging. Revoke the compute
 
 ### Daily
 
-- Choose independently whether Shopee, Starbucks and ShopeePay should be checked in. Install and sign in to the official apps you intend to use.
+- Choose independently whether the Malaysian versions of Shopee, Starbucks and ShopeePay should be checked in. Install and sign in to the official apps you intend to use. Apps for other regions may have different package identifiers and screens and are not configured or verified here.
 - Tap **Edit time** to choose the shared run time. Daily and monthly preparation use the same time, based on the phone's local clock.
 - Use the header moon/sun icon for the theme.
 
