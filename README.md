@@ -8,7 +8,7 @@ An Android accessibility helper for daily check-ins and monthly ShopeePay JomPAY
 
 **[Download the signed APK (v1.0.0)](https://github.com/autober/daily-checkin/releases/download/v1.0.0/DailyCheckIn-v1.0.0.apk)** · [Release notes and SHA-256 checksum](https://github.com/autober/daily-checkin/releases/latest)
 
-Read the warnings above before opening the APK on your Android phone. No source build is required. This repository is private: recipients must sign in to a GitHub account with repository access to download it.
+Read the warnings above before opening the APK on your Android phone. No source build is required. The repository and release downloads are public; no GitHub account or invitation is required.
 
 Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup, safe first test and removal instructions. Every installation starts without prefilled personal bill details; configure your own references on the phone. The APK includes the three bill slots, not the owner's saved account data. Automatic accessibility switching still requires the optional one-time computer setup described in the guide.
 

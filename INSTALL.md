@@ -17,7 +17,7 @@ The helper is designed to switch its accessibility service off when idle when au
 
 ### Option A: install the signed APK directly
 
-1. On your Android phone, sign in to a GitHub account with access to this private repository.
+1. On your Android phone, open this public repository or the release link below. No GitHub account or invitation is required.
 2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).
 3. Open [the v1.0.0 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.0) and download **DailyCheckIn-v1.0.0.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.0/DailyCheckIn-v1.0.0.apk).
 4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
@@ -40,7 +40,7 @@ Requirements:
 - An Android phone running Android 8.0 / API 26 or newer. This minimum does not guarantee compatibility with every device or third-party app.
 - A computer you control, Git, Android Studio or an equivalent Android SDK setup, and a compatible JDK.
 - Android SDK platform `android-37.0`, as specified by this project's build file, and Android SDK Platform-Tools (`adb`).
-- Access to this GitHub repository. A private repository requires the owner's invitation; do not make it public merely to install the app.
+- Internet access to download this public repository or its release APK.
 
 The source tree does not contain a prebuilt APK; signed downloads are attached separately to GitHub Releases. Building from source is optional. Do not install APKs from unknown mirrors or chat forwards.
 
