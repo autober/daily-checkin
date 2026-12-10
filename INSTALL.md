@@ -13,7 +13,27 @@
 
 The helper is designed to switch its accessibility service off when idle when automatic switching is configured. **That behavior is not a security guarantee and may not satisfy a bank or device security policy.** Other permissions and developer settings may still matter.
 
-## 2. Get and build the source
+## 2. Download the APK or build the source
+
+### Option A: install the signed APK directly
+
+1. On your Android phone, sign in to a GitHub account with access to this private repository.
+2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).
+3. Open [the v1.0.0 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.0) and download **DailyCheckIn-v1.0.0.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.0/DailyCheckIn-v1.0.0.apk).
+4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
+5. Open **Daily Check-In** and continue with the permissions and configuration sections below. No computer or compilation is needed just to install this APK. The optional automatic accessibility-switching setup in section 4 still needs a trusted computer; manually enabled accessibility must be turned off by you after use.
+
+The release APK is signed, has debugging disabled, uses package `com.dailycheckin.app` and requires Android 8.0 / API 26 or newer. It includes no personal bill references, account data or phone settings. Each user must enter their own details.
+
+The release also includes `SHA256SUMS.txt`. To verify a downloaded file on Windows, compare its hash with the listed value:
+
+```powershell
+Get-FileHash .\DailyCheckIn-v1.0.0.apk -Algorithm SHA256
+```
+
+Only obtain the APK from the repository's release page or a maintainer you already trust. A checksum verifies that two files match; it does not establish that software is safe or that a mirror is trustworthy. Bank and Android security warnings still apply to a signed APK.
+
+### Option B: build the source yourself
 
 Requirements:
 
@@ -22,7 +42,7 @@ Requirements:
 - Android SDK platform `android-37.0`, as specified by this project's build file, and Android SDK Platform-Tools (`adb`).
 - Access to this GitHub repository. A private repository requires the owner's invitation; do not make it public merely to install the app.
 
-The repository contains source, not a prebuilt release APK. Build it yourself or obtain a build directly from a maintainer you trust. Do not install APKs from unknown mirrors or chat forwards.
+The source tree does not contain a prebuilt APK; signed downloads are attached separately to GitHub Releases. Building from source is optional. Do not install APKs from unknown mirrors or chat forwards.
 
 Windows PowerShell example:
 
@@ -39,6 +59,8 @@ Install the required SDK platform using Android Studio's SDK Manager if it is mi
 The generated debug APK is `build/outputs/apk/debug/DailyCheckIn-debug.apk`. This is a development build. Protect your computer and local signing keys; do not commit or distribute signing keys, environment credentials, preference exports or personal screenshots.
 
 ## 3. Install over USB
+
+This section is optional if you already installed the downloaded APK directly.
 
 1. Finish or cancel any banking/payment activity on the phone before installation or testing.
 2. Enable Developer options and USB debugging on your own phone, connect it to your trusted computer, and approve its USB-debugging authorization prompt.

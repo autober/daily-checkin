@@ -6,7 +6,11 @@ An Android accessibility helper for daily check-ins and monthly ShopeePay JomPAY
 
 ## Install on another phone
 
-Follow [INSTALL.md](INSTALL.md) for the complete build, USB installation, permissions, bill setup, safe first test and removal instructions. Each phone needs its own configuration; this repository does not include anyone's bill references or account data.
+**[Download the signed APK (v1.0.0)](https://github.com/autober/daily-checkin/releases/download/v1.0.0/DailyCheckIn-v1.0.0.apk)** · [Release notes and SHA-256 checksum](https://github.com/autober/daily-checkin/releases/latest)
+
+Read the warnings above before opening the APK on your Android phone. No source build is required. This repository is private: recipients must sign in to a GitHub account with repository access to download it.
+
+Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup, safe first test and removal instructions. Every installation starts without prefilled personal bill details; configure your own references on the phone. The APK includes the three bill slots, not the owner's saved account data. Automatic accessibility switching still requires the optional one-time computer setup described in the guide.
 
 ## Features
 
@@ -33,7 +37,9 @@ Use a JDK compatible with Android Gradle Plugin 8.13 and install Android SDK pla
 .\gradlew.bat assembleDebug
 ```
 
-The APK is generated under `build/outputs/apk/debug/`. The repository does not include a release signing key or prebuilt APK.
+Development APKs are generated under `build/outputs/apk/debug/`. Signed, non-debuggable APKs are distributed as [GitHub Release assets](https://github.com/autober/daily-checkin/releases), not committed to source. Release signing keys and passwords are never published.
+
+For a signed release build, maintainers provide `DAILY_CHECKIN_KEYSTORE`, `DAILY_CHECKIN_STORE_PASSWORD`, `DAILY_CHECKIN_KEY_ALIAS` and `DAILY_CHECKIN_KEY_PASSWORD` in the build environment, then run `.\gradlew.bat assembleRelease '-PreleaseVersion=1.0.0'`. Without these variables, release output is unsigned and is not the downloadable signed artifact. Keep the signing key secure and backed up privately; future same-package updates require the same signing identity and an appropriate increased version code.
 
 ## Device setup
 

@@ -20,6 +20,7 @@ CLAUDE.md
 *.keystore
 *.p12
 *.pfx
+*.dpapi
 *.pem
 *.key
 credentials*

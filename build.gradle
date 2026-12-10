@@ -10,6 +10,27 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 1
-        versionName java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd HH:mm')) // build time
+        versionName providers.gradleProperty('releaseVersion').getOrElse(
+                java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern('yyyy-MM-dd HH:mm')))
+    }
+    // Release secrets come from the build environment, never source control.
+    def releaseStore = System.getenv('DAILY_CHECKIN_KEYSTORE')
+    def releasePassword = System.getenv('DAILY_CHECKIN_STORE_PASSWORD')
+    def releaseKeyPassword = System.getenv('DAILY_CHECKIN_KEY_PASSWORD')
+    def releaseAlias = System.getenv('DAILY_CHECKIN_KEY_ALIAS')
+    if (releaseStore && releasePassword && releaseKeyPassword && releaseAlias) {
+        signingConfigs {
+            publication {
+                storeFile file(releaseStore)
+                storePassword releasePassword
+                keyAlias releaseAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.publication
+            }
+        }
     }
 }
