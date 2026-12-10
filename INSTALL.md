@@ -13,9 +13,17 @@
 
 The helper is designed to switch its accessibility service off when idle when automatic switching is configured. **That behavior is not a security guarantee and may not satisfy a bank or device security policy.** Other permissions and developer settings may still matter.
 
+<img src="docs/images/permissions-safety.png" width="640" alt="Accessibility setup options and safety: manual setup or optional computer setup; screen access, banking restrictions and manual payment responsibilities." />
+
+*Illustrative guide. Phone screens may differ; follow the written instructions and your device's security prompts.*
+
 ## 2. Download the APK or build the source
 
 ### Option A: install the signed APK directly
+
+<img src="docs/images/installation.png" width="640" alt="Four installation steps: read the warnings, download the APK from GitHub Releases, install only from a trusted source, then choose apps and enter your own bill references." />
+
+*The image summarizes installation. The detailed steps and optional computer setup are below.*
 
 1. On your Android phone, open this public repository or the release link below. No GitHub account or invitation is required.
 2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).

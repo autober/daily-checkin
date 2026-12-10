@@ -32,6 +32,9 @@ shared_prefs/
 *.apks
 *.log
 *.png
+!docs/images/app-overview.png
+!docs/images/installation.png
+!docs/images/permissions-safety.png
 *.jpg
 *.jpeg
 *.webp

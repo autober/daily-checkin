@@ -21,9 +21,15 @@ Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup
 
 The helper fills JomPAY details and presses **Check Bill** once. Amount entry, checkout, confirmation, payment and PIN entry remain manual. It cannot verify payment success. Fingerprint authentication also remains manual.
 
+<img src="docs/images/app-overview.png" width="640" alt="Daily Check-In overview: choose daily apps, prepare up to three monthly bills, and review and pay manually." />
+
+*Illustrative demo. For step-by-step setup and permission warnings, see the [installation guide](INSTALL.md).*
+
 ## Privacy
 
 This repository contains source code and synthetic scheduling tests. It does not include bill references, account data, device identifiers, screenshots, local configuration, signing keys or existing device preferences. Configure bills separately inside the app. Provider biller codes in the source are public service identifiers, not customer account references.
+
+The visual guides use generated demo illustrations, not personal device screenshots or saved bill data.
 
 Bill details are stored in private app preferences and Android backup is disabled. Do not commit preference exports or screenshots showing personal information. Local instructions and build outputs are ignored by Git.
 
