@@ -28,6 +28,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
 
 /** Built in code (no layout XML / libraries); rebuilt on every resume so it always shows fresh state. */
 public class MainActivity extends Activity {
@@ -261,10 +262,16 @@ public class MainActivity extends Activity {
         help.setOnClickListener(v -> showScheduleHelp());
         appHeading.addView(help);
         c.addView(appHeading);
+        List<HistoryEntry> history = RunHistory.read(this);
         for (CheckInService.Task t : CheckInService.TASKS) {
             boolean enabled = CheckInService.isOn(this, t), done = CheckInService.doneToday(this, t);
-            String last = CheckInService.prefs(this).getString("last", "");
-            boolean failed = last.startsWith(new SimpleDateFormat("d MMM ", Locale.US).format(new Date())) && last.contains("\n" + t.name + ": Failed");
+            boolean failed = false;
+            for (HistoryEntry e : history) {
+                if (!e.task.equals(RunHistory.dailyTask(t.pkg))) continue;
+                String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(e.started));
+                failed = date.equals(CheckInService.today()) && HistoryEntry.needsAttention(e.visibleOutcome(CheckInService.activeHistoryId()));
+                break;
+            }
             String state = !enabled ? "Paused" : done ? "Done" : failed ? "Needs retry" : "Waiting";
             int color = !enabled ? GREY : done ? GREEN : failed ? RED : GREY;
             LinearLayout line = new LinearLayout(this);
@@ -294,14 +301,21 @@ public class MainActivity extends Activity {
 
     private View activityLink() {
         LinearLayout c = card(SOFT);
-        String last = CheckInService.prefs(this).getString("last", "");
-        c.addView(text("Recent activity", 16, TEXT, true));
-        TextView detail = text(last.isEmpty() ? "Your first check-in will appear here." : "Last run " + last.split("\n")[0] + " · View results", 13, GREY, false);
+        List<HistoryEntry> entries = RunHistory.read(this);
+        c.addView(text("Run history  >", 16, TEXT, true));
+        String summary = "Check-ins and bill preparation will appear here.";
+        if (!entries.isEmpty()) {
+            HistoryEntry e = entries.get(0);
+            summary = HistoryEntry.taskLabel(e.task) + " · " + HistoryEntry.title(e.visibleOutcome(CheckInService.activeHistoryId()))
+                    + "\n" + new SimpleDateFormat("d MMM, h:mm a", Locale.US).format(new Date(e.started));
+        }
+        TextView detail = text(summary, 13, GREY, false);
         detail.setPadding(0, dp(6), 0, 0);
         c.addView(detail);
         c.setMinimumHeight(dp(72));
-        c.setContentDescription("Recent activity. View check-in results");
-        c.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Recent check-ins").setView(lastRunCard()).setPositiveButton("Close", null).show());
+        c.setContentDescription("Run history. View results for the last seven days");
+        c.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Run history")
+                .setView(lastRunCard()).setPositiveButton("Close", null).show());
         return c;
     }
 
@@ -632,30 +646,38 @@ public class MainActivity extends Activity {
     }
 
     private View lastRunCard() {
-        LinearLayout c = card(CARD);
-        String last = CheckInService.prefs(this).getString("last", "");
-        if (last.isEmpty()) {
-            c.addView(label("LAST RUN"));
-            c.addView(text("No runs yet", 15, GREY, false));
-            return c;
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = vertical();
+        content.setPadding(dp(16), dp(8), dp(16), dp(8));
+        scroll.addView(content);
+        content.addView(text("Last 7 days · Up to 100 attempts · Stored on this phone", 12, GREY, false));
+        List<HistoryEntry> entries = RunHistory.read(this);
+        if (entries.isEmpty()) {
+            TextView empty = text("No history yet\nNew attempts will appear here after this update.", 15, GREY, false);
+            empty.setPadding(0, dp(20), 0, dp(20));
+            content.addView(empty);
         }
-        String[] lines = last.split("\n");
-        c.addView(label("LAST RUN  ·  " + lines[0].toUpperCase(Locale.US)));
-        for (int i = 1; i < lines.length; i++) {
-            int colon = lines[i].indexOf(": ");
-            if (colon < 0) continue;
-            String name = lines[i].substring(0, colon), result = lines[i].substring(colon + 2);
-            boolean failed = result.startsWith("Failed");
-            c.addView(row(name, pill(failed ? "Failed" : "Checked in", failed ? RED : GREEN)));
-            if (failed) { // the reason + last screen text, for debugging
-                TextView detail = text(result.replaceFirst("^Failed:?\\s*", ""), 12, GREY, false);
-                detail.setPadding(0, 0, 0, dp(8));
-                detail.setMaxLines(4);
-                detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                c.addView(detail);
+        String previousDay = "";
+        for (HistoryEntry e : entries) {
+            String day = new SimpleDateFormat("EEE, d MMM yyyy", Locale.US).format(new Date(e.started));
+            if (!day.equals(previousDay)) {
+                TextView heading = label(day.toUpperCase(Locale.US));
+                heading.setPadding(0, dp(20), 0, dp(10));
+                content.addView(heading);
+                previousDay = day;
             }
+            String outcome = e.visibleOutcome(CheckInService.activeHistoryId());
+            LinearLayout item = card(SOFT);
+            item.addView(text(HistoryEntry.taskLabel(e.task), 16, TEXT, true));
+            item.addView(text(new SimpleDateFormat("h:mm a", Locale.US).format(new Date(e.started)), 12, GREY, false));
+            TextView status = text(HistoryEntry.title(outcome), 15,
+                    HistoryEntry.needsAttention(outcome) ? RED : outcome.equals("done") ? GREEN : TEXT, true);
+            status.setPadding(0, dp(10), 0, dp(4));
+            item.addView(status);
+            item.addView(text(HistoryEntry.detail(outcome), 13, GREY, false));
+            content.addView(item);
         }
-        return c;
+        return scroll;
     }
 
     // ---- helpers ----

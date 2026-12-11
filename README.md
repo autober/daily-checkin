@@ -6,7 +6,7 @@ An Android accessibility helper for daily check-ins and monthly ShopeePay JomPAY
 
 ## Install on another phone
 
-**[Download the signed APK (v1.0.1)](https://github.com/autober/daily-checkin/releases/download/v1.0.1/DailyCheckIn-v1.0.1.apk)** · [Release notes and SHA-256 checksum](https://github.com/autober/daily-checkin/releases/latest)
+**[Download the signed APK (v1.0.2)](https://github.com/autober/daily-checkin/releases/download/v1.0.2/DailyCheckIn-v1.0.2.apk)** · [Release notes and SHA-256 checksum](https://github.com/autober/daily-checkin/releases/latest)
 
 Read the warnings above before opening the APK on your Android phone. No source build is required. The repository and release downloads are public; no GitHub account or invitation is required.
 
@@ -15,6 +15,7 @@ Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup
 ## Features
 
 - **Daily:** choose the Malaysian versions of Shopee, Starbucks and ShopeePay independently; adjust the daily run time and review results. Versions for other regions are not configured or verified.
+- **Run history:** on Daily, review up to seven days (100 attempts) of check-ins and bill preparation, with times, clear outcomes and next steps. Bill preparation is never labelled as a completed payment.
 - **Bills:** configure up to three monthly bills with biller code, Ref-1 and optional Ref-2. Each bill has its own on/off switch.
 - On the 1st, preparation follows daily check-ins at the shared run time. After paying, the user can select **I've paid** to prepare the next enabled, unpaid bill.
 - Light and dark themes, selected using the moon/sun button in the header.
@@ -32,6 +33,8 @@ The helper fills JomPAY details and presses **Check Bill** once. Amount entry, c
 This repository contains source code and synthetic scheduling tests. It does not include bill references, account data, device identifiers, screenshots, local configuration, signing keys or existing device preferences. Configure bills separately inside the app. Provider biller codes in the source are public service identifiers, not customer account references.
 
 The visual guides use generated demo illustrations, not personal device screenshots or saved bill data.
+
+Run history stays on the phone and records only fixed task/status codes and timestamps, without screen text or bill references. Older last-run logs are removed on update; new history starts with new attempts.
 
 Bill details are stored in private app preferences and Android backup is disabled. Do not commit preference exports or screenshots showing personal information. Local instructions and build outputs are ignored by Git.
 
@@ -57,7 +60,7 @@ Use a JDK compatible with Android Gradle Plugin 8.13 and install Android SDK pla
 
 Development APKs are generated under `build/outputs/apk/debug/`. Signed, non-debuggable APKs are distributed as [GitHub Release assets](https://github.com/autober/daily-checkin/releases), not committed to source. Release signing keys and passwords are never published.
 
-For a signed release build, maintainers provide `DAILY_CHECKIN_KEYSTORE`, `DAILY_CHECKIN_STORE_PASSWORD`, `DAILY_CHECKIN_KEY_ALIAS` and `DAILY_CHECKIN_KEY_PASSWORD` in the build environment, then run `.\gradlew.bat assembleRelease '-PreleaseVersion=1.0.1'`. Without these variables, release output is unsigned and is not the downloadable signed artifact. Keep the signing key secure and backed up privately; future same-package updates require the same signing identity and an appropriate increased version code.
+For a signed release build, maintainers provide `DAILY_CHECKIN_KEYSTORE`, `DAILY_CHECKIN_STORE_PASSWORD`, `DAILY_CHECKIN_KEY_ALIAS` and `DAILY_CHECKIN_KEY_PASSWORD` in the build environment, then run `.\gradlew.bat assembleRelease '-PreleaseVersion=1.0.2'`. Without these variables, release output is unsigned and is not the downloadable signed artifact. Keep the signing key secure and backed up privately; future same-package updates require the same signing identity and an appropriate increased version code.
 
 ## Device setup
 
@@ -81,9 +84,16 @@ javac -d build/bill-policy-tests src/main/java/com/dailycheckin/app/RunApproval.
 java -cp build/bill-policy-tests com.dailycheckin.app.RunApprovalTest
 ```
 
+Run-history policy has 40 checks covering retention, safe codes, interrupted attempts and the distinction between bill preparation and payment:
+
+```powershell
+javac -d build/bill-policy-tests src/main/java/com/dailycheckin/app/HistoryEntry.java tests/com/dailycheckin/app/HistoryEntryTest.java
+java -cp build/bill-policy-tests com.dailycheckin.app.HistoryEntryTest
+```
+
 ## Limitations
 
 - Third-party app screens can change. Ambiguous fields and unsupported screens stop preparation for manual completion.
 - Automatic bill preparation is attempted on the 1st only. Subsequent bills depend on the user's **I've paid** action.
 - The complete monthly alarm flow, every error/popup state and payment-to-next-bill handoff have not all been verified on physical devices.
-- The v1.0.1 release build, release vital lint checks, 27 scheduling checks and 13 explicit approval checks passed. Full Android lint validation and the physical-device scenarios listed above remain incomplete. The new prompt and Help & Feedback interface still need on-device verification.
+- The v1.0.2 release build, release vital lint checks, 27 scheduling checks, 13 explicit approval checks and 40 history policy checks passed. Full Android lint validation and the physical-device scenarios listed above remain incomplete. Run history, the prompt and Help & Feedback interface still need on-device verification.

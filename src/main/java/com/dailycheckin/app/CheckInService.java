@@ -86,10 +86,9 @@ public class CheckInService extends AccessibilityService {
     private int taps, closes;
     private String lastMethod = "";
     private boolean waitingForAuth;
-    private String lastScreen = "";
-    private final Runnable timeout = () -> taskDone(current == MonthlyBill.TASK
-            ? "Failed: could not finish the JomPAY form. Open ShopeePay and complete manually."
-            : "Failed (timed out). Last screen: " + lastScreen);
+    private String historyId;
+    static String activeHistoryId() { return instance == null ? "" : instance.historyId; }
+    private final Runnable timeout = () -> taskDone(waitingForAuth ? "auth_timeout" : "timeout");
     private boolean billFormSeen, billChecked;
     private int billSlot;
     private String billerValue, ref1Value, ref2Value;
@@ -180,6 +179,8 @@ public class CheckInService extends AccessibilityService {
 
     @Override public boolean onUnbind(Intent intent) {
         handler.removeCallbacksAndMessages(null);
+        RunHistory.update(this, historyId, "interrupted");
+        historyId = null;
         instance = null;
         unregisterReceiver(unlock);
         return super.onUnbind(intent);
@@ -353,9 +354,7 @@ public class CheckInService extends AccessibilityService {
     private void next() {
         if (queue.isEmpty()) {
             current = null;
-            String time = new SimpleDateFormat("d MMM HH:mm", Locale.US).format(new Date());
             String summary = results.toString().trim();
-            prefs(this).edit().putString("last", time + "\n" + summary).apply();
             notifyResult(summary, anyUndone() && attemptsToday() < MAX_ATTEMPTS);
             performGlobalAction(GLOBAL_ACTION_HOME);
             sleepIfIdle();
@@ -376,13 +375,14 @@ public class CheckInService extends AccessibilityService {
             prefs(this).edit().putString("bill_attempt_month", MonthlyBill.month())
                     .putString("bill_" + MonthlyBill.key(billSlot, "status"), "Preparing in ShopeePay; payment is not confirmed.").apply();
         }
-        lastScreen = "";
+        historyId = RunHistory.begin(this, current == MonthlyBill.TASK
+                ? RunHistory.billTask(this, billSlot) : RunHistory.dailyTask(current.pkg));
         waitingForAuth = false;
         taps = 0;
         closes = 0;
         lastMethod = "";
         Intent launch = getPackageManager().getLaunchIntentForPackage(current.pkg);
-        if (launch == null) { taskDone("Failed: app not installed"); return; }
+        if (launch == null) { taskDone("missing"); return; }
         // fresh start so the app opens on its home screen, not wherever it was left
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(launch);
@@ -408,10 +408,13 @@ public class CheckInService extends AccessibilityService {
     /** Phone locked mid-run: drop it quietly (no "Failed"), finish at the next unlock. */
     private void stopForLock() {
         if (current == MonthlyBill.TASK) {
-            finishBill("Preparation interrupted by phone lock. Unlock and use Prepare bill now to retry; payment is not confirmed.");
+            finishBill("locked");
             return;
         }
         handler.removeCallbacks(timeout);
+        RunHistory.update(this, historyId, "locked");
+        historyId = null;
+        handler.removeCallbacks(tick);
         queue.clear();
         current = null;
         sleepIfIdle(); // due + locked: stays on for the unlock broadcast
@@ -424,25 +427,26 @@ public class CheckInService extends AccessibilityService {
             finishBill(result);
             return;
         }
-        if (result.equals("Checked in")) {
+        RunHistory.update(this, historyId, result);
+        historyId = null;
+        if (result.equals("done")) {
             // method = how the final press was made, kept for debugging
             prefs(this).edit().putString("done_" + current.pkg, today()).putString("method_" + current.pkg, lastMethod).apply();
         }
-        results.append(current.name).append(": ").append(result).append('\n');
+        results.append(current.name).append(": ").append((HistoryEntry.needsAttention(result) ? "Failed: " : "") + HistoryEntry.title(result)).append('\n');
         next();
     }
 
-    private void finishBill(String status) {
+    private void finishBill(String outcome) {
+        String status = HistoryEntry.detail(outcome);
+        RunHistory.update(this, historyId, outcome);
+        historyId = null;
         handler.removeCallbacks(timeout);
         handler.removeCallbacks(tick);
         current = null;
         queue.clear();
         prefs(this).edit().putString("bill_" + MonthlyBill.key(billSlot, "status"), status)
                 .putLong("snooze_until", System.currentTimeMillis() + 60 * 60_000L).apply();
-        if (results.length() > 0) {
-            prefs(this).edit().putString("last", new SimpleDateFormat("d MMM HH:mm", Locale.US).format(new Date())
-                    + "\n" + results.toString().trim()).apply();
-        }
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.cancel(2);
         nm.createNotificationChannel(new NotificationChannel("bills", "Monthly bills", NotificationManager.IMPORTANCE_HIGH));
@@ -484,7 +488,7 @@ public class CheckInService extends AccessibilityService {
             if (t.equals("authentication required") || t.contains("fingerprint sensor")) {
                 if (!waitingForAuth) {
                     waitingForAuth = true;
-                    lastScreen = "fingerprint prompt (not touched in time)";
+                    RunHistory.update(this, historyId, "auth");
                     handler.removeCallbacks(timeout);
                     handler.postDelayed(timeout, AUTH_TIMEOUT_MS);
                 }
@@ -492,25 +496,22 @@ public class CheckInService extends AccessibilityService {
             }
         }
         if (!current.pkg.contentEquals(root.getPackageName())) return;
+        if (waitingForAuth) {
+            waitingForAuth = false;
+            RunHistory.update(this, historyId, "running");
+            handler.removeCallbacks(timeout);
+            handler.postDelayed(timeout, TIMEOUT_MS);
+        }
         if (current == MonthlyBill.TASK) { prepareBill(nodes); return; }
         List<String> texts = new ArrayList<>();
-        StringBuilder screen = new StringBuilder();
-        for (AccessibilityNodeInfo n : nodes) {
-            String t = text(n);
-            texts.add(t);
-            if (!t.isEmpty()) screen.append(t).append(" | ");
-            else if (n.isClickable() && n.getViewIdResourceName() != null) {
-                screen.append('#').append(n.getViewIdResourceName()).append(" | "); // unlabeled button, e.g. a popup's X
-            }
-        }
-        lastScreen = screen.toString();
+        for (AccessibilityNodeInfo n : nodes) texts.add(text(n));
 
         // only trust the done text on the check-in screen itself, not in some home-page banner
         String[] last = current.steps[current.steps.length - 1];
         // except a prize popup ("you've won", Starbucks day 7), which never shows the check-in screen's title
         boolean onLast = texts.contains(last[0]);
         for (String t : texts) {
-            if (t.matches(current.done) && (onLast || t.matches("you.ve won"))) { taskDone("Checked in"); return; }
+            if (t.matches(current.done) && (onLast || t.matches("you.ve won"))) { taskDone("done"); return; }
         }
 
         if (SystemClock.uptimeMillis() - lastClick < 2000) return; // let the last tap land
@@ -551,8 +552,8 @@ public class CheckInService extends AccessibilityService {
             if (waited < 2000) return; // let the tap land before switching off
             boolean still = false;
             for (AccessibilityNodeInfo n : nodes) if (n.isVisibleToUser() && text(n).equals("check bill")) still = true;
-            if (!still) finishBill("Check Bill pressed. Review the details and amount, then confirm and pay manually in ShopeePay.");
-            else if (waited > 15_000) finishBill("Check Bill pressed but the form is still showing. Check ShopeePay for an error and continue manually.");
+            if (!still) finishBill("bill_ready");
+            else if (waited > 15_000) finishBill("bill_error");
             return;
         }
         AccessibilityNodeInfo biller = MonthlyBill.field(nodes, MonthlyBill.BILLER), ref = MonthlyBill.field(nodes, MonthlyBill.REF1);
@@ -592,7 +593,7 @@ public class CheckInService extends AccessibilityService {
             lastClick = SystemClock.uptimeMillis();
             boolean filled = selected && ref1Done ? ref2 == null || MonthlyBill.fill(ref2, ref2Value) : selected ? ref == null || MonthlyBill.fill(ref, ref1Value) : MonthlyBill.fill(biller, billerValue);
             if (!filled) {
-                finishBill("Could not fill the bill details. Complete the JomPAY form manually in ShopeePay.");
+                finishBill("fill_failed");
             }
             return;
         }

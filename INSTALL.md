@@ -27,7 +27,7 @@ The helper is designed to switch its accessibility service off when idle when au
 
 1. On your Android phone, open this public repository or the release link below. No GitHub account or invitation is required.
 2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).
-3. Open [the v1.0.1 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.1) and download **DailyCheckIn-v1.0.1.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.1/DailyCheckIn-v1.0.1.apk).
+3. Open [the v1.0.2 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.2) and download **DailyCheckIn-v1.0.2.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.2/DailyCheckIn-v1.0.2.apk).
 4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
 5. Open **Daily Check-In** and continue with the permissions and configuration sections below. No computer or compilation is needed just to install this APK. The optional automatic accessibility-switching setup in section 4 still needs a trusted computer; manually enabled accessibility must be turned off by you after use.
 
@@ -38,7 +38,7 @@ The configured third-party apps are the Malaysian versions of Shopee, Starbucks 
 The release also includes `SHA256SUMS.txt`. To verify a downloaded file on Windows, compare its hash with the listed value:
 
 ```powershell
-Get-FileHash .\DailyCheckIn-v1.0.1.apk -Algorithm SHA256
+Get-FileHash .\DailyCheckIn-v1.0.2.apk -Algorithm SHA256
 ```
 
 Only obtain the APK from the repository's release page or a maintainer you already trust. A checksum verifies that two files match; it does not establish that software is safe or that a mirror is trustworthy. Bank and Android security warnings still apply to a signed APK.
@@ -168,3 +168,9 @@ Each phone stores its own settings. Paid records are not synchronized across pho
 ```
 
 Never conceal the helper, rename it to evade detection, or bypass bank/Android security controls. If you suspect a financial account has been compromised, stop using the helper and contact the provider through its official security process.
+
+## Review run history
+
+Open **Daily → Run history** to review check-ins and bill preparation from the last seven days (up to 100 attempts). Each entry shows its time, outcome and a suggested next step when needed. “Bill ready for review” means preparation only; verify and pay manually in ShopeePay. An interrupted attempt does not prove success or failure: check the official app before retrying.
+
+History stays on your phone and contains no screen text or bill references. New history starts after this update; older last-run logs are removed. Nothing is attached automatically to feedback. Review and redact any screenshot before posting it publicly.
