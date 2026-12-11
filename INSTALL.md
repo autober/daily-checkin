@@ -27,7 +27,7 @@ The helper is designed to switch its accessibility service off when idle when au
 
 1. On your Android phone, open this public repository or the release link below. No GitHub account or invitation is required.
 2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).
-3. Open [the v1.0.2 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.2) and download **DailyCheckIn-v1.0.2.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.2/DailyCheckIn-v1.0.2.apk).
+3. Open [the v1.0.3 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.3) and download **DailyCheckIn-v1.0.3.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.3/DailyCheckIn-v1.0.3.apk).
 4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
 5. Open **Daily Check-In** and continue with the permissions and configuration sections below. No computer or compilation is needed just to install this APK. The optional automatic accessibility-switching setup in section 4 still needs a trusted computer; manually enabled accessibility must be turned off by you after use.
 
@@ -38,7 +38,7 @@ The configured third-party apps are the Malaysian versions of Shopee, Starbucks 
 The release also includes `SHA256SUMS.txt`. To verify a downloaded file on Windows, compare its hash with the listed value:
 
 ```powershell
-Get-FileHash .\DailyCheckIn-v1.0.2.apk -Algorithm SHA256
+Get-FileHash .\DailyCheckIn-v1.0.3.apk -Algorithm SHA256
 ```
 
 Only obtain the APK from the repository's release page or a maintainer you already trust. A checksum verifies that two files match; it does not establish that software is safe or that a mirror is trustworthy. Bank and Android security warnings still apply to a signed APK.
@@ -86,7 +86,7 @@ If the phone asks you to approve installation, review and approve it yourself. D
 
 The repository uses package `com.dailycheckin.app`. It installs separately from builds with another package identifier and cannot automatically inherit their data. A same-package upgrade also needs compatible signing; if an upgrade reports a signature mismatch, obtain a build signed with the original key rather than immediately uninstalling and losing saved settings.
 
-Reinstalling an already configured app while a task is due can start a run. Do not install an update during an unfinished payment.
+Reinstalling an already configured app while a task is due can bring the **Proceed** prompt back. Do not install an update during an unfinished payment.
 
 ## 4. Understand and choose permissions
 
@@ -129,7 +129,7 @@ After setup, disconnect the phone and turn off USB debugging. Revoke the compute
 - Choose independently whether the Malaysian versions of Shopee, Starbucks and ShopeePay should be checked in. Install and sign in to the official apps you intend to use. Apps for other regions may have different package identifiers and screens and are not configured or verified here.
 - Tap **Edit time** to choose the shared run time. Daily and monthly preparation use the same time, based on the phone's local clock.
 - Use the header moon/sun icon for the theme.
-- Scroll to **Help & Feedback** for the installed version, setup help, bug reports and improvement suggestions. Links open your browser; nothing is submitted automatically. Never put private references or account details in a public report.
+- Scroll to **Help & feedback** for the installed version, setup help, bug reports and improvement suggestions. Links open your browser; nothing is submitted automatically. Never put private references or account details in a public report.
 
 ### Bills
 
@@ -144,7 +144,7 @@ Each phone stores its own settings. Paid records are not synchronized across pho
 ## 6. First test and ongoing use
 
 - Choose a time when you are not making a payment or using a banking app. Keep the phone unlocked, supervise the run and be ready to authenticate manually if ShopeePay asks for a fingerprint.
-- At the scheduled prompt, tap **Proceed** to start or **Later (1h)** to be reminded later. There is no 60-second countdown and no automatic start when the prompt is ignored. Automatic accessibility switching leaves the service off while awaiting your choice.
+- At the scheduled prompt, tap **Proceed** to start or **Later (1h)** to be reminded later. Swiping the prompt away counts as **Later**. After a phone restart or app update, a check-in that is still due asks again. There is no 60-second countdown and no automatic start when the prompt is ignored. Automatic accessibility switching leaves the service off while awaiting your choice.
 - Start with one daily app enabled and use **Check in now**. Check the official app's result yourself.
 - For bill preparation, stop at the lookup/review stage if you only want to test. Do not enter an amount, proceed through checkout, authorize a payment or mark paid for a test.
 - Verify the helper's accessibility service is off after the run. If your banking app warns, follow the steps below rather than repeatedly running the helper.

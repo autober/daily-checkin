@@ -124,7 +124,7 @@ public class CheckInService extends AccessibilityService {
 
     // ---- accessibility on only while needed: bank apps refuse to open while it's on ----
 
-    /** Granted once over adb: pm grant com.dailycheckin.app android.permission.WRITE_SECURE_SETTINGS */
+    /** Granted once over adb: pm grant <this package> android.permission.WRITE_SECURE_SETTINGS */
     static boolean canControl(Context c) {
         return c.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -290,6 +290,7 @@ public class CheckInService extends AccessibilityService {
                 .setContentTitle(MonthlyBill.due(this) ? "Proceed with check-ins and bill preparation?" : "Proceed with daily check-ins?")
                 .setContentText("Tap Proceed to start. Nothing starts until you choose.")
                 .setContentIntent(open)
+                .setDeleteIntent(action("later")) // swiped away: ask again in an hour, don't lose the day
                 .addAction(proceedAction.build())
                 .addAction(new Notification.Action.Builder(null, "Later (1h)", action("later")).build())
                 .build());
@@ -684,7 +685,7 @@ public class CheckInService extends AccessibilityService {
     }
 
     public static class Alarm extends BroadcastReceiver {
-        /** Daily alarm, or boot (alarms are wiped on reboot, and the service may be off to re-set them). */
+        /** Daily alarm, or boot / app update (alarms are wiped on reboot, and the service may be off to re-set them). */
         @Override public void onReceive(Context c, Intent i) {
             if ("later".equals(i.getAction())) { answer(c, i.getAction()); return; }
             if ("bill_paid".equals(i.getAction())) {
@@ -692,11 +693,17 @@ public class CheckInService extends AccessibilityService {
                 MonthlyBill.paid(c, i.getIntExtra("slot", 0), i.getStringExtra("month"));
                 return;
             }
+            boolean restarted = Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())
+                    || Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction());
+            if (restarted) { // the prompt and the Later alarm are gone: forget both so today is asked again
+                clearPrompt(c);
+                prefs(c).edit().remove("snooze_until").apply();
+            }
             boolean retry = "retry".equals(i.getAction());
             boolean reminder = "remind".equals(i.getAction());
             if (!retry && !reminder) schedule(c);
             if (!isDue(c)) return;
-            if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) { if (canControl(c)) retryLater(c); return; } // retry alarm was wiped too
+            if (restarted) { if (canControl(c)) retryLater(c); return; } // retry alarm was wiped too
             if (instance != null) {
                 instance.prompt();
             } else if (retry && !locked(c)) {

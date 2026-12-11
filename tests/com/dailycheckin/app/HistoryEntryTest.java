@@ -29,6 +29,16 @@ public final class HistoryEntryTest {
         check(HistoryEntry.detail("bill_ready").contains("Payment is not confirmed"), "preparation is not payment");
         check(HistoryEntry.needsAttention("bill_error"), "bill lookup errors need attention");
         check(!HistoryEntry.needsAttention("done"), "confirmed daily result is successful");
+        HistoryEntry failed = new HistoryEntry("a", "daily_shopee", "timeout", now, now);
+        HistoryEntry retried = new HistoryEntry("b", "daily_shopee", "done", now, now);
+        check(HistoryEntry.dayState(java.util.Collections.emptyList(), null).equals("none"), "empty day");
+        check(HistoryEntry.dayState(java.util.Arrays.asList(retried, failed), null).equals("ok"), "later success clears failure");
+        check(HistoryEntry.dayState(java.util.Arrays.asList(ready, failed), null).equals("attention"), "one failed app flags the day");
+        check(HistoryEntry.dayState(java.util.Arrays.asList(retried, auth), "active").equals("running"), "active run shown");
+        check(HistoryEntry.nextStep("done").isEmpty(), "nothing to do after success");
+        for (String code : new String[]{"missing", "timeout", "auth_timeout", "locked", "interrupted", "bill_error", "fill_failed"})
+            check(!HistoryEntry.nextStep(code).isEmpty(), "failure has a next step");
+        check(HistoryEntry.nextStep("bill_ready").contains("Payment is not confirmed"), "history never implies payment");
         System.out.println(checks + " history policy checks passed");
     }
     private static void check(boolean result, String message) {

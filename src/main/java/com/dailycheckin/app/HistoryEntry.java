@@ -77,6 +77,36 @@ final class HistoryEntry {
         }
     }
 
+    /** One short instruction for the history list; empty when there is nothing to do. */
+    static String nextStep(String code) {
+        switch (code) {
+            case "auth": return "Use your fingerprint to continue.";
+            case "missing": return "Install the app and sign in, then try again.";
+            case "timeout": return "Open the app and check in yourself, or try again.";
+            case "auth_timeout": return "Unlock your phone and try again.";
+            case "locked": return "Keep the phone unlocked and try again.";
+            case "interrupted": return "Open the app to check, then try again.";
+            case "bill_ready": return "Review and pay in ShopeePay. Payment is not confirmed.";
+            case "bill_error": return "Check ShopeePay for an error. Payment is not confirmed.";
+            case "fill_failed": return "Check the bill details, or fill in ShopeePay yourself. Payment is not confirmed.";
+            default: return "";
+        }
+    }
+
+    /** "attention", "running", "ok" or "none" for one day's entries, newest first. A later success clears an earlier failure. */
+    static String dayState(java.util.List<HistoryEntry> newestFirst, String activeId) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        String state = "none";
+        for (HistoryEntry e : newestFirst) {
+            if (!seen.add(e.task)) continue;
+            String outcome = e.visibleOutcome(activeId);
+            if (needsAttention(outcome)) return "attention";
+            if (outcome.equals("running") || outcome.equals("auth")) state = "running";
+            else if (state.equals("none")) state = "ok";
+        }
+        return state;
+    }
+
     static boolean needsAttention(String code) {
         return !(code.equals("running") || code.equals("auth") || code.equals("done") || code.equals("bill_ready"));
     }

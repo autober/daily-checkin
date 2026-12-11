@@ -18,6 +18,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -25,6 +26,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
@@ -38,6 +40,11 @@ public class MainActivity extends Activity {
 
     private int insetTop, insetBottom;
     private int selectedTab = 0;
+    private int page = TABS;
+    private static final int TABS = 0, HISTORY = 1, HELP = 2;
+    private final int[] scrollY = new int[4]; // Daily, Bills, history, help
+    private ScrollView shownScroll;
+    private int shownKey;
 
     @Override protected void onCreate(Bundle b) {
         dark = CheckInService.prefs(this).getBoolean("dark_theme", false);
@@ -45,11 +52,14 @@ public class MainActivity extends Activity {
         applyPalette();
         super.onCreate(b);
         if (b != null) selectedTab = Math.max(0, Math.min(1, b.getInt("selected_tab", 0)));
+        if (b != null) page = b.getInt("page", TABS);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 0);
         render(); // creates the window's decor view, needed before touching insets below
         // Edge-to-edge: match system-bar icon contrast to the app's chosen theme.
-        if (Build.VERSION.SDK_INT >= 30) getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : 0x18, 0x18);
-        else getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (Build.VERSION.SDK_INT >= 30) {
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : light, light);
+        } else getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(CARD);
         getWindow().getDecorView().setOnApplyWindowInsetsListener((v, insets) -> {
@@ -107,33 +117,72 @@ public class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putInt("selected_tab", selectedTab);
+        state.putInt("page", page);
         super.onSaveInstanceState(state);
     }
 
+    private void openPage(int next) {
+        if (next != TABS) scrollY[next + 1] = 0;
+        page = next;
+        render();
+    }
+
+    @Override public void onBackPressed() {
+        if (page != TABS) openPage(TABS);
+        else super.onBackPressed();
+    }
+
     private void render() {
+        if (shownScroll != null && shownScroll.isLaidOut()) scrollY[shownKey] = shownScroll.getScrollY();
         LinearLayout shell = vertical();
         shell.setBackgroundColor(BG);
-        shell.addView(header());
+        shell.addView(page == TABS ? header() : pageHeader(page == HISTORY ? "Run history" : "Help & feedback"));
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout body = vertical();
-        body.setPadding(dp(20), dp(8), dp(20), dp(16));
+        body.setPadding(dp(20), dp(8), dp(20), dp(16) + (page == TABS ? 0 : insetBottom));
         boolean on = CheckInService.instance != null, auto = CheckInService.canControl(this);
         if (auto) CheckInService.schedule(this);
-        if (selectedTab == 0) {
+        if (page == HISTORY) {
+            historyPage(body);
+        } else if (page == HELP) {
+            helpPage(body);
+        } else if (selectedTab == 0) {
             if (!auto && !on) body.addView(setupNotice());
             body.addView(dailySummary(on || auto));
             body.addView(todayCard());
-            body.addView(activityLink());
-            body.addView(helpCard());
+            body.addView(historyLink());
+            body.addView(helpLink());
         } else {
             if (!on && !auto) body.addView(setupNotice());
             body.addView(monthlyBillCard(on || auto));
         }
         scroll.addView(body);
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        shell.addView(navigation());
+        if (page == TABS) shell.addView(navigation());
         setContentView(shell);
+        shownScroll = scroll;
+        shownKey = page == TABS ? selectedTab : page + 1;
+        int y = scrollY[shownKey];
+        scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    private View pageHeader(String name) {
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(dp(8), insetTop + dp(8), dp(20), dp(8));
+        ImageView back = icon(R.drawable.ic_back, TEXT);
+        back.setPadding(dp(12), dp(12), dp(12), dp(12));
+        back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        back.setContentDescription("Back");
+        back.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33146B50), null, rounded(CARD, 24)));
+        back.setOnClickListener(v -> openPage(TABS));
+        h.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        TextView title = text(name, 22, TEXT, true);
+        title.setPadding(dp(4), 0, 0, 0);
+        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+        h.addView(title);
+        return h;
     }
 
     private View header() {
@@ -277,17 +326,7 @@ public class MainActivity extends Activity {
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
             line.setMinimumHeight(dp(66));
-            ImageView appIcon = new ImageView(this);
-            try {
-                appIcon.setImageDrawable(getPackageManager().getApplicationIcon(t.pkg));
-            } catch (android.content.pm.PackageManager.NameNotFoundException missing) {
-                appIcon.setImageResource(t.name.equals("Starbucks") ? R.drawable.ic_app_coffee : R.drawable.ic_app_shop);
-                appIcon.setPadding(dp(8), dp(8), dp(8), dp(8));
-            }
-            appIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            appIcon.setBackground(rounded(t.name.equals("Starbucks") ? 0xFFE6EFE7 : 0xFFFFEDE2, 12));
-            appIcon.setClipToOutline(true);
-            line.addView(appIcon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            line.addView(appIcon(t), new LinearLayout.LayoutParams(dp(40), dp(40)));
             LinearLayout details = vertical();
             details.setPadding(dp(12), 0, dp(6), 0);
             details.addView(text(t.name, 16, TEXT, true));
@@ -299,29 +338,106 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private View activityLink() {
-        LinearLayout c = card(SOFT);
-        List<HistoryEntry> entries = RunHistory.read(this);
-        c.addView(text("Run history  >", 16, TEXT, true));
-        String summary = "Check-ins and bill preparation will appear here.";
-        if (!entries.isEmpty()) {
-            HistoryEntry e = entries.get(0);
-            summary = HistoryEntry.taskLabel(e.task) + " · " + HistoryEntry.title(e.visibleOutcome(CheckInService.activeHistoryId()))
-                    + "\n" + new SimpleDateFormat("d MMM, h:mm a", Locale.US).format(new Date(e.started));
+    private ImageView appIcon(CheckInService.Task t) {
+        ImageView icon = new ImageView(this);
+        try {
+            icon.setImageDrawable(getPackageManager().getApplicationIcon(t.pkg));
+        } catch (android.content.pm.PackageManager.NameNotFoundException missing) {
+            icon.setImageResource(t.name.equals("Starbucks") ? R.drawable.ic_app_coffee : R.drawable.ic_app_shop);
+            icon.setPadding(dp(8), dp(8), dp(8), dp(8));
         }
-        TextView detail = text(summary, 13, GREY, false);
-        detail.setPadding(0, dp(6), 0, 0);
-        c.addView(detail);
-        c.setMinimumHeight(dp(72));
-        c.setContentDescription("Run history. View results for the last seven days");
-        c.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Run history")
-                .setView(lastRunCard()).setPositiveButton("Close", null).show());
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        icon.setBackground(rounded(t.name.equals("Starbucks") ? 0xFFE6EFE7 : 0xFFFFEDE2, 12));
+        icon.setClipToOutline(true);
+        return icon;
+    }
+
+    private ImageView icon(int drawable, int color) {
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(drawable);
+        icon.setImageTintList(ColorStateList.valueOf(color));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return icon;
+    }
+
+    /** Tappable row: icon tile, title, one line of help, and a trailing arrow. */
+    private LinearLayout linkRow(int drawable, String name, String note, int noteColor, int arrow) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(72));
+        r.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ImageView tile = icon(drawable, GREEN);
+        tile.setPadding(dp(9), dp(9), dp(9), dp(9));
+        tile.setBackground(rounded(SOFT, 12));
+        r.addView(tile, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout words = vertical();
+        words.setPadding(dp(12), 0, dp(12), 0);
+        words.addView(text(name, 16, TEXT, true));
+        TextView detail = text(note, 13, noteColor, false);
+        detail.setPadding(0, dp(2), 0, 0);
+        words.addView(detail);
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(icon(arrow, GREY), new LinearLayout.LayoutParams(dp(20), dp(20)));
+        return r;
+    }
+
+    /** Whole card is the button, so its rows carry no side padding of their own. */
+    private LinearLayout linkCard() {
+        LinearLayout c = card(CARD);
+        c.setPadding(0, 0, 0, 0);
+        c.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22146B50), rounded(CARD, 16), null));
+        c.setClipToOutline(true);
         return c;
     }
 
-    private View helpCard() {
-        LinearLayout c = card(CARD);
-        c.addView(text("Help & Feedback", 17, TEXT, true));
+    private View historyLink() {
+        List<HistoryEntry> entries = RunHistory.read(this);
+        LinearLayout c = linkCard();
+        c.addView(linkRow(R.drawable.ic_clock, "Run history", historySummary(entries),
+                failedToday(entries) ? RED : GREY, R.drawable.ic_chevron));
+        View week = weekStrip(entries);
+        week.setPadding(dp(8), 0, dp(8), dp(16));
+        c.addView(week);
+        c.setOnClickListener(v -> openPage(HISTORY));
+        return c;
+    }
+
+    private View helpLink() {
+        LinearLayout c = linkCard();
+        c.addView(linkRow(R.drawable.ic_guide, "Help & feedback", "Setup, problems and ideas", GREY, R.drawable.ic_chevron));
+        c.setOnClickListener(v -> openPage(HELP));
+        return c;
+    }
+
+    private void helpPage(LinearLayout body) {
+        String repo = "https://github.com/autober/daily-checkin/";
+        LinearLayout help = linkCard();
+        LinearLayout how = linkRow(R.drawable.ic_clock, "How it works", "When check-ins run, and what Later does", GREY, R.drawable.ic_chevron);
+        how.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22146B50), null, rounded(CARD, 0)));
+        how.setOnClickListener(v -> showScheduleHelp());
+        help.addView(how);
+        help.addView(supportLink(R.drawable.ic_guide, "Setup guide", "Install the app and turn on automatic runs", repo + "blob/main/INSTALL.md"));
+        body.addView(section("GET HELP"));
+        body.addView(help);
+
+        LinearLayout feedback = linkCard();
+        feedback.addView(supportLink(R.drawable.ic_bug, "Report a problem", "Something failed or looks wrong", repo + "issues/new?template=bug_report.yml"));
+        feedback.addView(supportLink(R.drawable.ic_idea, "Suggest an idea", "Tell us what would make it better", repo + "issues/new?template=improvement.yml"));
+        LinearLayout warning = new LinearLayout(this);
+        warning.setBackgroundColor(AMBER_BG);
+        warning.setPadding(dp(16), dp(12), dp(16), dp(12));
+        LinearLayout words = vertical();
+        words.addView(text("Anyone can read what you send", 14, TEXT, true));
+        TextView never = text("Leave out bill references, account details, PINs and OTPs. Cover them in screenshots too.", 13, TEXT, false);
+        never.setPadding(0, dp(2), 0, 0);
+        words.addView(never);
+        warning.addView(icon(R.drawable.ic_alert, TEXT), new LinearLayout.LayoutParams(dp(20), dp(20)));
+        words.setPadding(dp(8), 0, 0, 0);
+        warning.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        feedback.addView(warning);
+        body.addView(section("SEND FEEDBACK"));
+        body.addView(feedback);
+
         String version = "Version unavailable";
         try {
             android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -329,22 +445,23 @@ public class MainActivity extends Activity {
             version = "Version " + (info.versionName == null ? "unknown" : info.versionName) + " (" + code + ")";
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
         TextView versionLabel = text(version, 13, GREY, false);
-        versionLabel.setPadding(0, dp(4), 0, dp(4));
-        c.addView(versionLabel);
-        LinearLayout links = new LinearLayout(this);
-        links.addView(supportLink("Setup help", "https://github.com/autober/daily-checkin/blob/main/INSTALL.md"), new LinearLayout.LayoutParams(0, dp(48), 1));
-        links.addView(supportLink("Report bug", "https://github.com/autober/daily-checkin/issues/new?template=bug_report.yml"), new LinearLayout.LayoutParams(0, dp(48), 1));
-        links.addView(supportLink("Suggest idea", "https://github.com/autober/daily-checkin/issues/new?template=improvement.yml"), new LinearLayout.LayoutParams(0, dp(48), 1));
-        c.addView(links);
-        c.addView(text("Reports are public. Never include bill references, account details, PINs, OTPs or unredacted screenshots.", 12, GREY, false));
-        return c;
+        versionLabel.setGravity(Gravity.CENTER);
+        versionLabel.setTextIsSelectable(true); // people copy it into a bug report
+        versionLabel.setPadding(0, dp(8), 0, dp(8));
+        body.addView(versionLabel);
     }
 
-    private TextView supportLink(String label, String url) {
-        TextView link = text(label, 13, GREEN, true);
-        link.setGravity(Gravity.CENTER);
-        link.setContentDescription(label + ", opens in browser");
-        link.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33146B50), null, rounded(CARD, 8)));
+    private TextView section(String name) {
+        TextView heading = label(name);
+        heading.setPadding(dp(4), dp(12), dp(4), dp(8));
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        return heading;
+    }
+
+    private View supportLink(int drawable, String label, String note, String url) {
+        View link = linkRow(drawable, label, note, GREY, R.drawable.ic_external);
+        link.setContentDescription(label + ". " + note + ". Opens in browser");
+        link.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22146B50), null, rounded(CARD, 0)));
         link.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
@@ -393,7 +510,7 @@ public class MainActivity extends Activity {
         TextView why = text("Bank apps refuse to open while accessibility is on. After this setup the app "
                 + "switches accessibility on only while checking in, then off again.\n\n"
                 + "With the phone plugged into the PC, run:\n"
-                + "adb shell pm grant com.dailycheckin.app android.permission.WRITE_SECURE_SETTINGS", 14, GREY, false);
+                + "adb shell pm grant " + getPackageName() + " android.permission.WRITE_SECURE_SETTINGS", 14, GREY, false);
         why.setTextIsSelectable(true);
         why.setPadding(0, dp(4), 0, 0);
         c.addView(why);
@@ -411,7 +528,7 @@ public class MainActivity extends Activity {
 
     private void showScheduleHelp() {
         new AlertDialog.Builder(this).setTitle("Your schedule")
-                .setMessage("At the scheduled time, tap Proceed to start when unlocked. Later reminds you in an hour. Ignoring the prompt never starts a run. Failed apps may retry at a later unlock, up to 4 attempts a day.\n\nOn the 1st, bill preparation follows check-ins at the same time. After paying, tap I've paid to open the next unpaid bill.\n\nAccessibility switches off while waiting or idle when automatic switching is set up.")
+                .setMessage("At the scheduled time, tap Proceed to start when unlocked. Later, or swiping the prompt away, reminds you in an hour. Ignoring the prompt never starts a run. Failed apps may retry at a later unlock, up to 4 attempts a day.\n\nOn the 1st, bill preparation follows check-ins at the same time. After paying, tap I've paid to open the next unpaid bill.\n\nAccessibility switches off while waiting or idle when automatic switching is set up.")
                 .setPositiveButton("Got it", null).show();
     }
 
@@ -454,8 +571,7 @@ public class MainActivity extends Activity {
         return toggle;
     }
 
-    private ImageView billIcon(int slot) {
-        String code = MonthlyBill.value(this, slot, "biller");
+    private ImageView billIcon(String code) {
         int drawable = code.equals("5454") ? R.drawable.ic_bill_power : code.equals("8888")
                 ? R.drawable.ic_bill_internet : code.equals("68502") ? R.drawable.ic_bill_water : R.drawable.ic_bill_generic;
         int background = code.equals("5454") ? 0xFFFFEDE7 : code.equals("8888") ? 0xFFFFF0E0
@@ -545,7 +661,7 @@ public class MainActivity extends Activity {
         if (set) {
             LinearLayout.LayoutParams iconSize = new LinearLayout.LayoutParams(dp(40), dp(40));
             iconSize.setMargins(0, 0, dp(10), 0);
-            heading.addView(billIcon(slot), iconSize);
+            heading.addView(billIcon(MonthlyBill.value(this, slot, "biller")), iconSize);
         }
         LinearLayout titles = vertical();
         titles.addView(text(set ? billName(slot) : MonthlyBill.configured(this) ? "Add another bill" : "Add your first bill", 19, TEXT, true));
@@ -645,39 +761,135 @@ public class MainActivity extends Activity {
         dialog.show();
     }
 
-    private View lastRunCard() {
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = vertical();
-        content.setPadding(dp(16), dp(8), dp(16), dp(8));
-        scroll.addView(content);
-        content.addView(text("Last 7 days · Up to 100 attempts · Stored on this phone", 12, GREY, false));
+    private static String day(String format, long time) {
+        return new SimpleDateFormat(format, Locale.US).format(new Date(time));
+    }
+
+    private static List<HistoryEntry> onDay(List<HistoryEntry> entries, long time) {
+        List<HistoryEntry> found = new ArrayList<>();
+        for (HistoryEntry e : entries) if (day("yyyyMMdd", e.started).equals(day("yyyyMMdd", time))) found.add(e);
+        return found;
+    }
+
+    /** Noon of each of the last seven days, oldest first (noon stays on the right date). */
+    private static long[] week() {
+        long[] days = new long[7];
+        for (int i = 0; i < 7; i++) {
+            Calendar c = Calendar.getInstance();
+            c.set(Calendar.HOUR_OF_DAY, 12);
+            c.add(Calendar.DATE, i - 6);
+            days[i] = c.getTimeInMillis();
+        }
+        return days;
+    }
+
+    private int failedDays(List<HistoryEntry> entries) {
+        int failed = 0;
+        for (long d : week()) if (HistoryEntry.dayState(onDay(entries, d), CheckInService.activeHistoryId()).equals("attention")) failed++;
+        return failed;
+    }
+
+    private String historySummary(List<HistoryEntry> entries) {
+        if (entries.isEmpty()) return "No runs yet";
+        int failed = failedDays(entries);
+        return failedToday(entries) ? "Today needs a look" : failed == 0 ? "No problems recorded"
+                : failed == 1 ? "1 day had a problem" : failed + " days had a problem";
+    }
+
+    /** Only today's failures ask for attention; older ones can no longer be retried. */
+    private boolean failedToday(List<HistoryEntry> entries) {
+        return HistoryEntry.dayState(onDay(entries, System.currentTimeMillis()), CheckInService.activeHistoryId()).equals("attention");
+    }
+
+    private View weekStrip(List<HistoryEntry> entries) {
+        LinearLayout strip = new LinearLayout(this);
+        for (long d : week()) {
+            String state = HistoryEntry.dayState(onDay(entries, d), CheckInService.activeHistoryId());
+            boolean today = day("yyyyMMdd", d).equals(day("yyyyMMdd", System.currentTimeMillis()));
+            boolean failed = state.equals("attention"), ok = state.equals("ok"), running = state.equals("running");
+            LinearLayout column = vertical();
+            column.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView name = text(today ? "Today" : day("EEE", d), 12, today ? TEXT : GREY, today);
+            name.setGravity(Gravity.CENTER);
+            name.setSingleLine(true);
+            column.addView(name);
+            ImageView mark = icon(failed ? R.drawable.ic_alert : running ? R.drawable.ic_clock : R.drawable.ic_check, failed || ok ? CARD : GREEN);
+            if (state.equals("none")) mark.setImageDrawable(null);
+            mark.setPadding(dp(6), dp(6), dp(6), dp(6));
+            mark.setBackground(rounded(failed ? RED : ok ? GREEN : SOFT, 14));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(28), dp(28));
+            size.setMargins(0, dp(6), 0, 0);
+            column.addView(mark, size);
+            column.setContentDescription(day("EEEE", d) + ": " + (failed ? "needs a look" : ok ? "done" : running ? "in progress" : "no runs"));
+            strip.addView(column, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return strip;
+    }
+
+    private void historyPage(LinearLayout body) {
         List<HistoryEntry> entries = RunHistory.read(this);
-        if (entries.isEmpty()) {
-            TextView empty = text("No history yet\nNew attempts will appear here after this update.", 15, GREY, false);
-            empty.setPadding(0, dp(20), 0, dp(20));
-            content.addView(empty);
-        }
-        String previousDay = "";
-        for (HistoryEntry e : entries) {
-            String day = new SimpleDateFormat("EEE, d MMM yyyy", Locale.US).format(new Date(e.started));
-            if (!day.equals(previousDay)) {
-                TextView heading = label(day.toUpperCase(Locale.US));
-                heading.setPadding(0, dp(20), 0, dp(10));
-                content.addView(heading);
-                previousDay = day;
+        LinearLayout week = card(CARD);
+        week.setPadding(dp(8), dp(16), dp(8), dp(16));
+        TextView summary = text(historySummary(entries), 18, failedToday(entries) ? RED : TEXT, true);
+        summary.setPadding(dp(8), 0, dp(8), dp(16));
+        week.addView(summary);
+        week.addView(weekStrip(entries));
+        body.addView(week);
+
+        long[] days = week();
+        for (int i = days.length - 1; i >= 0; i--) {
+            List<HistoryEntry> runs = onDay(entries, days[i]);
+            if (runs.isEmpty()) continue;
+            body.addView(section(i == 6 ? "TODAY" : i == 5 ? "YESTERDAY" : day("EEEE, d MMM", days[i]).toUpperCase(Locale.US)));
+            LinearLayout c = card(CARD);
+            c.setPadding(dp(16), dp(6), dp(16), dp(6));
+            List<String> shown = new ArrayList<>();
+            for (HistoryEntry e : runs) {
+                // Say what to do next only where it still helps: the newest try, today or for a bill.
+                boolean latest = !shown.contains(e.task);
+                c.addView(historyRow(e, latest, latest && (i == 6 || e.task.startsWith("bill_"))));
+                shown.add(e.task);
             }
-            String outcome = e.visibleOutcome(CheckInService.activeHistoryId());
-            LinearLayout item = card(SOFT);
-            item.addView(text(HistoryEntry.taskLabel(e.task), 16, TEXT, true));
-            item.addView(text(new SimpleDateFormat("h:mm a", Locale.US).format(new Date(e.started)), 12, GREY, false));
-            TextView status = text(HistoryEntry.title(outcome), 15,
-                    HistoryEntry.needsAttention(outcome) ? RED : outcome.equals("done") ? GREEN : TEXT, true);
-            status.setPadding(0, dp(10), 0, dp(4));
-            item.addView(status);
-            item.addView(text(HistoryEntry.detail(outcome), 13, GREY, false));
-            content.addView(item);
+            body.addView(c);
         }
-        return scroll;
+        TextView note = text(entries.isEmpty() ? "Results show up here after your next check-in." : "Kept for 7 days, only on this phone.", 13, GREY, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, dp(8), 0, dp(8));
+        body.addView(note);
+    }
+
+    private View historyRow(HistoryEntry e, boolean latest, boolean advise) {
+        String outcome = e.visibleOutcome(CheckInService.activeHistoryId());
+        boolean failed = HistoryEntry.needsAttention(outcome), done = outcome.equals("done");
+        int color = !latest ? GREY : failed ? RED : done ? GREEN : TEXT;
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(0, dp(10), 0, dp(10));
+        ImageView picture = null;
+        for (CheckInService.Task t : CheckInService.TASKS) if (RunHistory.dailyTask(t.pkg).equals(e.task)) picture = appIcon(t);
+        if (picture == null) picture = billIcon(e.task.equals("bill_tnb") ? "5454" : e.task.equals("bill_unifi") ? "8888" : e.task.equals("bill_water") ? "68502" : "");
+        r.addView(picture, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout words = vertical();
+        words.setPadding(dp(12), 0, 0, 0);
+        LinearLayout top = new LinearLayout(this);
+        top.addView(text(HistoryEntry.taskLabel(e.task), 16, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(text(day("h:mm a", e.started), 13, GREY, false));
+        words.addView(top);
+        LinearLayout status = new LinearLayout(this);
+        status.setGravity(Gravity.CENTER_VERTICAL);
+        status.setPadding(0, dp(2), 0, 0);
+        LinearLayout.LayoutParams mark = new LinearLayout.LayoutParams(dp(16), dp(16));
+        mark.setMargins(0, 0, dp(4), 0);
+        status.addView(icon(failed ? R.drawable.ic_alert : done ? R.drawable.ic_check : R.drawable.ic_clock, color), mark);
+        status.addView(text(HistoryEntry.title(outcome), 14, color, latest));
+        words.addView(status);
+        String next = advise ? HistoryEntry.nextStep(outcome) : "";
+        if (!next.isEmpty()) {
+            TextView hint = text(next, 13, GREY, false);
+            hint.setPadding(0, dp(4), 0, 0);
+            words.addView(hint);
+        }
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        return r;
     }
 
     // ---- helpers ----
