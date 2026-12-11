@@ -82,7 +82,7 @@ final class HistoryEntry {
         switch (code) {
             case "auth": return "Use your fingerprint to continue.";
             case "missing": return "Install the app and sign in, then try again.";
-            case "timeout": return "Open the app and check in yourself, or try again.";
+            case "timeout": return "Open the app to check, then try again.";
             case "auth_timeout": return "Unlock your phone and try again.";
             case "locked": return "Keep the phone unlocked and try again.";
             case "interrupted": return "Open the app to check, then try again.";

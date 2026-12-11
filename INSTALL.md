@@ -27,7 +27,7 @@ The helper is designed to switch its accessibility service off when idle when au
 
 1. On your Android phone, open this public repository or the release link below. No GitHub account or invitation is required.
 2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).
-3. Open [the v1.0.3 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.3) and download **DailyCheckIn-v1.0.3.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.3/DailyCheckIn-v1.0.3.apk).
+3. Open [the v1.0.4 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.4) and download **DailyCheckIn-v1.0.4.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.4/DailyCheckIn-v1.0.4.apk).
 4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
 5. Open **Daily Check-In** and continue with the permissions and configuration sections below. No computer or compilation is needed just to install this APK. The optional automatic accessibility-switching setup in section 4 still needs a trusted computer; manually enabled accessibility must be turned off by you after use.
 
@@ -38,7 +38,7 @@ The configured third-party apps are the Malaysian versions of Shopee, Starbucks 
 The release also includes `SHA256SUMS.txt`. To verify a downloaded file on Windows, compare its hash with the listed value:
 
 ```powershell
-Get-FileHash .\DailyCheckIn-v1.0.3.apk -Algorithm SHA256
+Get-FileHash .\DailyCheckIn-v1.0.4.apk -Algorithm SHA256
 ```
 
 Only obtain the APK from the repository's release page or a maintainer you already trust. A checksum verifies that two files match; it does not establish that software is safe or that a mirror is trustworthy. Bank and Android security warnings still apply to a signed APK.
@@ -127,13 +127,13 @@ After setup, disconnect the phone and turn off USB debugging. Revoke the compute
 ### Daily
 
 - Choose independently whether the Malaysian versions of Shopee, Starbucks and ShopeePay should be checked in. Install and sign in to the official apps you intend to use. Apps for other regions may have different package identifiers and screens and are not configured or verified here.
-- Tap **Edit time** to choose the shared run time. Daily and monthly preparation use the same time, based on the phone's local clock.
+- Tap **Change time** (on Daily or Bills) to choose the shared run time. Daily and monthly preparation use the same time, based on the phone's local clock.
 - Use the header moon/sun icon for the theme.
 - Scroll to **Help & feedback** for the installed version, setup help, bug reports and improvement suggestions. Links open your browser; nothing is submitted automatically. Never put private references or account details in a public report.
 
 ### Bills
 
-1. Add your own biller code and Ref-1, and Ref-2 if your provider requires it. Copy them from your actual bill; public biller codes are not customer references.
+1. Add your own biller code and Ref-1, and Ref-2 if your provider requires it. Copy them from your actual bill; public biller codes are not customer references. To change a saved bill, tap **Edit** on its card.
 2. Up to three bills are supported. Each bill has an individual switch; paused bills are skipped. The top switch controls the monthly automatic schedule.
 3. Confirm all details before selecting **Prepare bill**. The helper fills the JomPAY form, selects an exact biller-code result and presses **Check Bill** once, then leaves the remaining steps to you.
 4. Enter and review the amount yourself, check for fees or an existing payment, and decide whether to pay. Never share a bank password, PIN or OTP with the helper or maintainers.

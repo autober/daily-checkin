@@ -283,11 +283,11 @@ public class MainActivity extends Activity {
         }
         progress.setContentDescription(counts[0] + " of " + counts[1] + " enabled apps completed");
         c.addView(progress);
-        TextView next = text(available ? "Next: " + nextRun() + " · Edit time" : "Complete setup to begin", 13, 0xFFCEE1D4, false);
-        next.setMinHeight(dp(48));
-        next.setContentDescription("Daily run time " + CheckInService.runTime(this) + ". Edit time");
-        next.setOnClickListener(v -> chooseRunTime());
-        next.setPadding(0, dp(12), 0, dp(12));
+        LinearLayout next = new LinearLayout(this);
+        next.setGravity(Gravity.CENTER_VERTICAL);
+        next.setPadding(0, dp(8), 0, dp(8));
+        next.addView(text(available ? "Next: " + nextRun() : "Complete setup to begin", 14, 0xFFCEE1D4, false), new LinearLayout.LayoutParams(0, -2, 1));
+        next.addView(editButton("Change time", "Change daily run time, now " + CheckInService.runTime(this), GOLD, 0x1FFFFFFF, v -> chooseRunTime()));
         c.addView(next);
         TextView run = (TextView) runButton(available);
         run.setText(counts[1] > 0 && counts[0] == counts[1] ? "Run check-ins again" : "Check in now");
@@ -614,18 +614,12 @@ public class MainActivity extends Activity {
             if (MonthlyBill.month().equals(MonthlyBill.value(this, i, "paid_month"))) paid++;
         }
         LinearLayout summary = card(dark ? SOFT : 0xFFE7EEE2);
-        LinearLayout heading = new LinearLayout(this);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.addView(text(set == 0 ? "No bills added yet" : new SimpleDateFormat("MMMM", Locale.US).format(new Date()) + " · " + paid + " of " + set + " paid", 18, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
         boolean scheduled = CheckInService.prefs(this).getBoolean("bill_enabled", false);
-        heading.addView(monthlyToggle());
-        summary.addView(heading);
-        TextView schedule = text((scheduled ? "On" : "Off") + " · Every 1st at " + CheckInService.runTime(this) + " · Edit time", 13, GREY, false);
-        schedule.setMinHeight(dp(40));
-        schedule.setContentDescription("Bill preparation uses the daily run time " + CheckInService.runTime(this) + ". Edit shared time");
-        schedule.setOnClickListener(v -> chooseRunTime());
-        schedule.setPadding(0, dp(7), 0, 0);
-        summary.addView(schedule);
+        summary.addView(shopeePayRow());
+        summary.addView(text(set == 0 ? "No bills added yet" : new SimpleDateFormat("MMMM", Locale.US).format(new Date()) + " · " + paid + " of " + set + " paid", 18, TEXT, true));
+        summary.addView(settingRow("Prepare on the 1st", scheduled ? "On, every month" : "Off", monthlyToggle()));
+        summary.addView(settingRow("Starts at " + CheckInService.runTime(this), "Same time as daily check-ins",
+                editButton("Change time", "Change start time, now " + CheckInService.runTime(this), GREEN, CARD, v -> chooseRunTime())));
         section.addView(summary);
         int firstEmpty = -1;
         for (int i = 0; i < MonthlyBill.BILLS; i++) {
@@ -633,10 +627,25 @@ public class MainActivity extends Activity {
             else if (firstEmpty < 0) firstEmpty = i;
         }
         if (firstEmpty >= 0) addBill(section, firstEmpty, available);
-        TextView note = text("We look up your bill. You enter the amount and pay. After paying, tap “I've paid” to continue to the next bill.", 13, GREY, false);
+        TextView note = text("We look up your bill with JomPAY. You enter the amount and pay in ShopeePay. After paying, tap “I've paid” to continue to the next bill.", 13, GREY, false);
         note.setPadding(dp(4), 0, dp(4), dp(8));
         section.addView(note);
         return section;
+    }
+
+    /** Says up front which app and payment service every bill goes through. */
+    private View shopeePayRow() {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, 0, 0, dp(12));
+        for (CheckInService.Task t : CheckInService.TASKS) if (t.pkg.equals("com.shopeepay.my"))
+            r.addView(appIcon(t), new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout words = vertical();
+        words.setPadding(dp(12), 0, 0, 0);
+        words.addView(text("ShopeePay JomPAY", 16, TEXT, true));
+        words.addView(text("All bills here open in the ShopeePay app", 13, GREY, false));
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        return r;
     }
 
     private String billName(int slot) {
@@ -666,25 +675,22 @@ public class MainActivity extends Activity {
         LinearLayout titles = vertical();
         titles.addView(text(set ? billName(slot) : MonthlyBill.configured(this) ? "Add another bill" : "Add your first bill", 19, TEXT, true));
         String state = !enabled ? "Paused" : paid ? "Paid" : failed ? "Retry needed" : ready ? "To review" : "Unpaid";
-        TextView subtitle = text(set ? state + " · Details" : "Add biller and reference details", 12, set && enabled ? GREEN : GREY, false);
+        TextView subtitle = text(set ? state : "Add JomPAY biller code and references", 13,
+                !set || !enabled ? GREY : paid ? GREEN : failed ? RED : GREY, false);
         subtitle.setPadding(0, dp(3), 0, 0);
         titles.addView(subtitle);
         heading.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
-        if (set) heading.addView(billToggle(slot));
-        else heading.addView(pill("Not set up", GREY));
-        heading.setMinimumHeight(dp(48));
         if (set) {
-            heading.setContentDescription(billName(slot) + " details. Edit bill or view preparation status");
-            heading.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22146B50), null, rounded(CARD, 8)));
-            heading.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(billName(slot))
-                    .setItems(new String[]{"Edit bill details", "View preparation status"}, (d, which) -> {
-                        if (which == 0) editMonthlyBill(slot);
-                        else new AlertDialog.Builder(this).setTitle("Preparation status")
-                                .setMessage(raw.isEmpty() ? "Ready to prepare. Payment has not been confirmed." : raw)
-                                .setPositiveButton("Close", null).show();
-                    }).show());
-        }
+            heading.addView(editButton("Edit", "Edit " + billName(slot) + " bill details", GREEN, SECONDARY, v -> editMonthlyBill(slot)));
+            heading.addView(billToggle(slot));
+        } else heading.addView(pill("Not set up", GREY));
+        heading.setMinimumHeight(dp(48));
         c.addView(heading);
+        if (set && enabled && !paid && (failed || ready)) {
+            TextView next = text(ready ? HistoryEntry.nextStep("bill_ready") : raw, 13, GREY, false);
+            next.setPadding(0, dp(8), 0, 0);
+            c.addView(next);
+        }
         LinearLayout actions = new LinearLayout(this);
         actions.setPadding(0, dp(12), 0, 0);
         TextView prepare = button(set ? "Prepare bill" : "Add bill", GREEN, v -> {
@@ -722,7 +728,7 @@ public class MainActivity extends Activity {
     private void editMonthlyBill(int slot) {
         LinearLayout form = vertical();
         form.setPadding(dp(24), dp(8), dp(24), 0);
-        form.addView(text("Biller code", 14, TEXT, true));
+        form.addView(text("JomPAY biller code", 14, TEXT, true));
         EditText biller = new EditText(this);
         biller.setSingleLine(true);
         biller.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -740,7 +746,7 @@ public class MainActivity extends Activity {
         ref2.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         ref2.setText(MonthlyBill.value(this, slot, "ref2"));
         form.addView(ref2);
-        form.addView(text("Use the details printed on your bill. Saving enables preparation on the 1st. Payment remains manual.", 13, GREY, false));
+        form.addView(text("Use the JomPAY details printed on your bill. Saving enables preparation on the 1st. Payment remains manual.", 13, GREY, false));
         ScrollView formScroll = new ScrollView(this);
         formScroll.addView(form);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(billName(slot) + " details")
@@ -916,14 +922,36 @@ public class MainActivity extends Activity {
         return c;
     }
 
-    private View row(String name, View right) {
+    private View settingRow(String name, String note, View right) {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(dp(56));
-        TextView n = text(name, 16, TEXT, false);
-        r.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout words = vertical();
+        words.setPadding(0, dp(4), dp(8), dp(4));
+        words.addView(text(name, 15, TEXT, true));
+        words.addView(text(note, 13, GREY, false));
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(right);
         return r;
+    }
+
+    /** Small pencil button: anything the user can change gets one, instead of tappable plain text. */
+    private TextView editButton(String name, String description, int color, int background, View.OnClickListener click) {
+        TextView b = text(name, 12, color, true);
+        android.graphics.drawable.Drawable pencil = getDrawable(R.drawable.ic_edit).mutate();
+        pencil.setTint(color);
+        pencil.setBounds(0, 0, dp(14), dp(14));
+        b.setCompoundDrawablesRelative(pencil, null, null, null);
+        b.setCompoundDrawablePadding(dp(4));
+        b.setGravity(Gravity.CENTER);
+        // 48dp to touch, 30dp to look at
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33146B50),
+                new android.graphics.drawable.InsetDrawable(rounded(background, 10), 0, dp(9), 0, dp(9)), null));
+        b.setPadding(dp(9), 0, dp(10), 0);
+        b.setMinHeight(dp(48));
+        b.setContentDescription(description);
+        b.setOnClickListener(click);
+        return b;
     }
 
     private TextView pill(String s, int color) {

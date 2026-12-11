@@ -6,7 +6,7 @@ An Android accessibility helper for daily check-ins and monthly ShopeePay JomPAY
 
 ## Install on another phone
 
-**[Download the signed APK (v1.0.3)](https://github.com/autober/daily-checkin/releases/download/v1.0.3/DailyCheckIn-v1.0.3.apk)** · [Release notes and SHA-256 checksum](https://github.com/autober/daily-checkin/releases/latest)
+**[Download the signed APK (v1.0.4)](https://github.com/autober/daily-checkin/releases/download/v1.0.4/DailyCheckIn-v1.0.4.apk)** · [Release notes and SHA-256 checksum](https://github.com/autober/daily-checkin/releases/latest)
 
 Read the warnings above before opening the APK on your Android phone. No source build is required. The repository and release downloads are public; no GitHub account or invitation is required.
 
@@ -16,7 +16,7 @@ Follow [INSTALL.md](INSTALL.md) for direct installation, permissions, bill setup
 
 - **Daily:** choose the Malaysian versions of Shopee, Starbucks and ShopeePay independently; adjust the daily run time and review results. Versions for other regions are not configured or verified.
 - **Run history:** on Daily, see the last seven days at a glance, then open the full list (up to 100 attempts) of check-ins and bill preparation, with times, clear outcomes and next steps. Bill preparation is never labelled as a completed payment.
-- **Bills:** configure up to three monthly bills with biller code, Ref-1 and optional Ref-2. Each bill has its own on/off switch.
+- **Bills:** every bill goes through JomPAY in the ShopeePay app. Configure up to three monthly bills with JomPAY biller code, Ref-1 and optional Ref-2. Each bill has its own on/off switch.
 - On the 1st, preparation follows daily check-ins at the shared run time. After paying, the user can select **I've paid** to prepare the next enabled, unpaid bill.
 - Light and dark themes, selected using the moon/sun button in the header.
 - **Help & feedback** on Daily shows the installed app version and links to setup help, bug reports and improvement suggestions. Reports are public; no device or bill data is automatically attached.
@@ -60,7 +60,7 @@ Use a JDK compatible with Android Gradle Plugin 8.13 and install Android SDK pla
 
 Development APKs are generated under `build/outputs/apk/debug/`. Signed, non-debuggable APKs are distributed as [GitHub Release assets](https://github.com/autober/daily-checkin/releases), not committed to source. Release signing keys and passwords are never published.
 
-For a signed release build, maintainers provide `DAILY_CHECKIN_KEYSTORE`, `DAILY_CHECKIN_STORE_PASSWORD`, `DAILY_CHECKIN_KEY_ALIAS` and `DAILY_CHECKIN_KEY_PASSWORD` in the build environment, then run `.\gradlew.bat assembleRelease '-PreleaseVersion=1.0.3'`. Without these variables, release output is unsigned and is not the downloadable signed artifact. Keep the signing key secure and backed up privately; future same-package updates require the same signing identity and an appropriate increased version code.
+For a signed release build, maintainers provide `DAILY_CHECKIN_KEYSTORE`, `DAILY_CHECKIN_STORE_PASSWORD`, `DAILY_CHECKIN_KEY_ALIAS` and `DAILY_CHECKIN_KEY_PASSWORD` in the build environment, then run `.\gradlew.bat assembleRelease '-PreleaseVersion=1.0.4'`. Without these variables, release output is unsigned and is not the downloadable signed artifact. Keep the signing key secure and backed up privately; future same-package updates require the same signing identity and an appropriate increased version code.
 
 ## Device setup
 
@@ -96,4 +96,4 @@ java -cp build/bill-policy-tests com.dailycheckin.app.HistoryEntryTest
 - Third-party app screens can change. Ambiguous fields and unsupported screens stop preparation for manual completion.
 - Automatic bill preparation is attempted on the 1st only. Subsequent bills depend on the user's **I've paid** action.
 - The complete monthly alarm flow, every error/popup state and payment-to-next-bill handoff have not all been verified on physical devices.
-- The v1.0.3 checks passed: Android lint (no errors), 27 scheduling, 13 explicit approval and 53 history policy checks. The Proceed prompt, swipe-to-postpone, rescheduling after a restart, run history and Help & feedback were checked on one Android phone using a build of the same code with a different package name. The physical-device scenarios listed above remain incomplete.
+- The v1.0.4 checks passed: Android lint (no errors), 27 scheduling, 13 explicit approval and 53 history policy checks. The Proceed prompt, swipe-to-postpone, rescheduling after a restart, run history, Help & feedback and the Bills screen were checked on one Android phone using a build of the same code with a different package name. The physical-device scenarios listed above remain incomplete.
