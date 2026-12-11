@@ -1,60 +1,46 @@
-# Install Daily Check-In on your phone
+# Install Daily Check-In
 
 ## 1. Read the risks first
 
-**Do not install or grant permissions unless you understand and accept the risks and have read [DISCLAIMER.md](DISCLAIMER.md). If reliable banking access is essential, the safest choice is to leave this helper uninstalled on that banking device.**
+**Don't install unless you accept these risks and have read [DISCLAIMER.md](DISCLAIMER.md). If you can't risk losing banking access on this phone, don't install it.**
 
-- **Banking compatibility:** banking apps or security software may flag this helper, its accessibility permissions, developer options or USB debugging as risky. A bank may warn you or prevent access until the condition is addressed. This is a compatibility risk, not a claim that a bank has specifically classified this project as malware. For example, [Maybank explains that accessibility-enabled apps can prevent access to MAE](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/security-enhancement/accessibility-mode.page), and separately documents [developer-mode security warnings](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/security-enhancement/developer-mode.page). Follow your bank's current security instructions; do not bypass its protections.
-- **Sensitive screen access:** Android accessibility services can read accessible screen content and interact with other apps. Granting access creates a real privacy and device-control risk. See [Google's restricted-settings explanation](https://support.google.com/android/answer/12623953?hl=en-GB). Only use a build and source you trust.
-- **Powerful additional permission:** automatic switching requires `WRITE_SECURE_SETTINGS`. Android describes this as permission to read or write secure system settings and says it is not for ordinary third-party use. It is broader than a simple check-in permission. See the [Android permission reference](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS). The grant persists until revoked or the app is uninstalled; disconnecting USB does not revoke it.
-- **Automation mistakes and interruption:** third-party layouts, popups, translations and updates can change. The helper can fail, tap an unintended control, interrupt what you are doing, or miss a scheduled run. Reopening ShopeePay may interrupt an unfinished payment. Keep independent bill reminders and supervise use.
-- **Financial consequences:** wrong references, duplicate manual payments, missed bills, late fees, unavailable banking, data loss, account restrictions or other losses are possible. No reward, completed check-in, bill lookup, successful payment or uninterrupted access is guaranteed.
-- **No automatic payment:** the intended bill flow fills references and presses **Check Bill** once. You must check the biller, references, amount and any fees yourself and handle checkout, confirmation, PIN and payment. Intended safeguards do not eliminate software risk. The app does not know whether a payment succeeded.
+- **Banks may block you.** Banking apps can treat accessibility apps, developer options or USB debugging as risky and refuse to open. Example: [Maybank on accessibility apps](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/security-enhancement/accessibility-mode.page) and [developer mode](https://www.maybank2u.com.my/maybank2u/malaysia/en/personal/security-enhancement/developer-mode.page). Follow your bank's rules. Don't get around them.
+- **It can see your screen.** Accessibility apps can read and tap other apps. Only use a build you trust. See [Google's explanation](https://support.google.com/android/answer/12623953?hl=en-GB).
+- **Optional extra permission.** Automatic on/off needs `WRITE_SECURE_SETTINGS`, a powerful system permission ([Android docs](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS)). It stays until you revoke it or uninstall. Unplugging USB doesn't remove it.
+- **It can go wrong.** Apps change their screens. The helper may fail, tap the wrong thing, interrupt you or miss a run. Opening ShopeePay can interrupt a payment in progress. Keep your own bill reminders.
+- **Money risk.** Wrong references, double payments, missed bills, late fees or blocked accounts can happen. Nothing is guaranteed.
+- **It never pays.** It fills the references and presses **Check Bill** once. You check everything and do the amount, checkout, PIN and payment. It can't tell if a payment worked.
 
-The helper is designed to switch its accessibility service off when idle when automatic switching is configured. **That behavior is not a security guarantee and may not satisfy a bank or device security policy.** Other permissions and developer settings may still matter.
+With automatic switching set up, accessibility turns off when idle. **That is not a security guarantee** and may not satisfy your bank.
 
 <img src="docs/images/permissions-safety.png" width="640" alt="Accessibility setup options and safety: manual setup or optional computer setup; screen access, banking restrictions and manual payment responsibilities." />
 
-*Illustrative guide. Phone screens may differ; follow the written instructions and your device's security prompts.*
+*Demo picture. Your phone may look different.*
 
-## 2. Download the APK or build the source
+## 2. Get the app
 
-### Option A: install the signed APK directly
+### Option A: download the APK (easiest)
 
 <img src="docs/images/installation.png" width="640" alt="Four installation steps: read the warnings, download the APK from GitHub Releases, install only from a trusted source, then choose apps and enter your own bill references." />
 
-*The image summarizes installation. The detailed steps and optional computer setup are below.*
+1. On your phone, open [the v1.0.4 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.4) and download **DailyCheckIn-v1.0.4.apk** ([direct link](https://github.com/autober/daily-checkin/releases/download/v1.0.4/DailyCheckIn-v1.0.4.apk)). No account needed.
+2. Finish any payment first. Then open the APK.
+3. If Android asks to allow installing unknown apps, allow it only if you trust this source, and turn it off again afterwards. Don't turn off Play Protect.
+4. Open **Daily Check-In** and go to section 4.
 
-1. On your Android phone, open this public repository or the release link below. No GitHub account or invitation is required.
-2. Read the risk warnings above and the [disclaimer](DISCLAIMER.md).
-3. Open [the v1.0.4 release](https://github.com/autober/daily-checkin/releases/tag/v1.0.4) and download **DailyCheckIn-v1.0.4.apk** from Assets. [Direct APK download](https://github.com/autober/daily-checkin/releases/download/v1.0.4/DailyCheckIn-v1.0.4.apk).
-4. Finish any ongoing payment, then open the APK in the phone's browser or file manager. If Android asks whether that particular app may install unknown apps, enable that permission only if you deliberately trust this source, then turn it off again after installation. Do not disable Play Protect or ignore an unexplained security warning.
-5. Open **Daily Check-In** and continue with the permissions and configuration sections below. No computer or compilation is needed just to install this APK. The optional automatic accessibility-switching setup in section 4 still needs a trusted computer; manually enabled accessibility must be turned off by you after use.
+Needs Android 8.0 or newer. Works with the Malaysian versions of Shopee, Starbucks and ShopeePay only. The APK has no bill details in it; updates keep yours.
 
-The release APK is signed, has debugging disabled, uses package `com.dailycheckin.app` and requires Android 8.0 / API 26 or newer. It contains no prefilled personal bill references, account data or phone settings. Each user must enter their own details on a fresh installation; a compatible update preserves existing local details and settings.
-
-The configured third-party apps are the Malaysian versions of Shopee, Starbucks and ShopeePay. Versions for other regions are not configured or verified.
-
-The release also includes `SHA256SUMS.txt`. To verify a downloaded file on Windows, compare its hash with the listed value:
+To check the download on Windows, compare with `SHA256SUMS.txt` on the release page:
 
 ```powershell
 Get-FileHash .\DailyCheckIn-v1.0.4.apk -Algorithm SHA256
 ```
 
-Only obtain the APK from the repository's release page or a maintainer you already trust. A checksum verifies that two files match; it does not establish that software is safe or that a mirror is trustworthy. Bank and Android security warnings still apply to a signed APK.
+A matching checksum means the file wasn't changed, not that it's safe. Only download from the release page.
 
-### Option B: build the source yourself
+### Option B: build it yourself
 
-Requirements:
-
-- An Android phone running Android 8.0 / API 26 or newer. This minimum does not guarantee compatibility with every device or third-party app.
-- A computer you control, Git, Android Studio or an equivalent Android SDK setup, and a compatible JDK.
-- Android SDK platform `android-37.0`, as specified by this project's build file, and Android SDK Platform-Tools (`adb`).
-- Internet access to download this public repository or its release APK.
-
-The source tree does not contain a prebuilt APK; signed downloads are attached separately to GitHub Releases. Building from source is optional. Do not install APKs from unknown mirrors or chat forwards.
-
-Windows PowerShell example:
+Needs a computer, Git, Android Studio (or the Android SDK with platform `android-37.0` and Platform-Tools) and a JDK.
 
 ```powershell
 git clone https://github.com/autober/daily-checkin.git
@@ -64,17 +50,13 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA/Android/Sdk"
 .\gradlew.bat assembleDebug
 ```
 
-Install the required SDK platform using Android Studio's SDK Manager if it is missing. An untracked `local.properties` with `sdk.dir` can be used instead of `ANDROID_HOME`.
+The APK is at `build/outputs/apk/debug/DailyCheckIn-debug.apk`. Never share signing keys, passwords or personal screenshots.
 
-The generated debug APK is `build/outputs/apk/debug/DailyCheckIn-debug.apk`. This is a development build. Protect your computer and local signing keys; do not commit or distribute signing keys, environment credentials, preference exports or personal screenshots.
+## 3. Install over USB (only for Option B)
 
-## 3. Install over USB
-
-This section is optional if you already installed the downloaded APK directly.
-
-1. Finish or cancel any banking/payment activity on the phone before installation or testing.
-2. Enable Developer options and USB debugging on your own phone, connect it to your trusted computer, and approve its USB-debugging authorization prompt.
-3. Identify the correct phone and install the APK. Replace `DEVICE_SERIAL` below with the serial shown on your computer; do not publish it.
+1. Finish any payment on the phone.
+2. Turn on Developer options and USB debugging, plug in, and approve the prompt on the phone.
+3. Replace `DEVICE_SERIAL` with your phone's serial from the first command (don't post it anywhere):
 
 ```powershell
 $adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
@@ -82,21 +64,17 @@ $adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
 & $adb -s DEVICE_SERIAL install -r .\build\outputs\apk\debug\DailyCheckIn-debug.apk
 ```
 
-If the phone asks you to approve installation, review and approve it yourself. Do not disable Play Protect or other security protections to force an installation. Stop if you do not trust the build or understand a warning.
+If you get a signature error when updating, get a build signed with the original key. Uninstalling instead deletes your settings. Reinstalling while a run is due brings back the **Proceed** prompt.
 
-The repository uses package `com.dailycheckin.app`. It installs separately from builds with another package identifier and cannot automatically inherit their data. A same-package upgrade also needs compatible signing; if an upgrade reports a signature mismatch, obtain a build signed with the original key rather than immediately uninstalling and losing saved settings.
+## 4. Choose permissions
 
-Reinstalling an already configured app while a task is due can bring the **Proceed** prompt back. Do not install an update during an unfinished payment.
+Allow notifications, or you won't see the **Proceed** prompt. Runs only start when you tap **Proceed** (or start one in the app).
 
-## 4. Understand and choose permissions
+Then pick one:
 
-Open **Daily Check-In** and allow notifications for scheduled prompts and results. Scheduled runs require you to tap **Proceed**; they do not start if you ignore the prompt. If notifications are denied or hidden, you may not see that action or a payment handoff. You can still start a run explicitly from the app.
+### Automatic on/off (needs a computer once)
 
-Choose one accessibility setup:
-
-### Automatic switching — additional privileged access
-
-Only after reading the risks above, grant the additional permission from your trusted computer. Even if you installed the APK directly and skipped section 3, this optional setup needs Android SDK Platform-Tools on the computer. Enable USB debugging on your phone, connect it and approve that trusted computer's debugging prompt. In PowerShell, set the path to `adb`, check that it exists and list connected devices:
+Turn on USB debugging, plug in and approve the prompt. You need Android Platform-Tools on the computer:
 
 ```powershell
 $adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
@@ -106,71 +84,71 @@ if (!(Test-Path -LiteralPath $adb)) {
 & $adb devices -l
 ```
 
-If Platform-Tools is installed elsewhere, change `$adb` to that location. Replace `DEVICE_SERIAL` below with the serial listed for your phone. It must show `device`, not `unauthorized` or `offline`. Then run:
+Your phone must show `device` (not `unauthorized` or `offline`). Replace `DEVICE_SERIAL`, then run:
 
 ```powershell
 & $adb -s DEVICE_SERIAL shell pm grant com.dailycheckin.app android.permission.WRITE_SECURE_SETTINGS
 ```
 
-The helper can then enable its accessibility service for a run and disable it when idle. Check that the service is actually off before opening a banking app. A blocked or interrupted run may require you to disable accessibility manually. Some devices may refuse this grant; do not root a phone or bypass device security to force it.
+Now the app turns accessibility on for a run and off afterwards. Check it's off before opening a banking app. If a run gets stuck, turn it off by hand. If your phone refuses the grant, don't root it to force it.
 
-### Manual accessibility — no additional secure-settings grant
+### Manual
 
-You can enable **Daily Check-In** under the phone's Accessibility settings yourself. Without the secure-settings grant, unattended switching is unavailable and the service may remain enabled; turn it off yourself after use. Banking compatibility risks still apply. This is not equivalent to fully configured automatic operation.
+Turn on **Daily Check-In** in the phone's Accessibility settings yourself, and turn it off after each use. The bank risks still apply.
 
-If Android restricts access to a sideloaded app's settings, first read [Google's explanation](https://support.google.com/android/answer/12623953?hl=en-GB). Allow restricted settings only if you have deliberately chosen to trust this app; otherwise stop installation. Never override a bank's security block.
+If Android blocks the setting for a downloaded app, read [Google's explanation](https://support.google.com/android/answer/12623953?hl=en-GB). Only allow it if you trust the app. Never override a bank's block.
 
-After setup, disconnect the phone and turn off USB debugging. Revoke the computer's USB-debugging authorization if it is no longer needed. Developer options may also need to be disabled under your bank's policy. These steps do not revoke the app's secure-settings grant.
+**Afterwards:** unplug, turn off USB debugging, and turn off Developer options if your bank needs it. This doesn't remove the extra permission.
 
-## 5. Configure this phone
+## 5. Set up
 
 ### Daily
 
-- Choose independently whether the Malaysian versions of Shopee, Starbucks and ShopeePay should be checked in. Install and sign in to the official apps you intend to use. Apps for other regions may have different package identifiers and screens and are not configured or verified here.
-- Tap **Change time** (on Daily or Bills) to choose the shared run time. Daily and monthly preparation use the same time, based on the phone's local clock.
-- Use the header moon/sun icon for the theme.
-- Scroll to **Help & feedback** for the installed version, setup help, bug reports and improvement suggestions. Links open your browser; nothing is submitted automatically. Never put private references or account details in a public report.
+- Pick which apps to check in (Shopee, Starbucks, ShopeePay). Sign in to them first.
+- **Change time** sets one run time for check-ins and bills.
+- Moon/sun icon = theme.
+- **Help & feedback** has the version and links. Nothing is sent automatically.
 
 ### Bills
 
-1. Add your own biller code and Ref-1, and Ref-2 if your provider requires it. Copy them from your actual bill; public biller codes are not customer references. To change a saved bill, tap **Edit** on its card.
-2. Up to three bills are supported. Each bill has an individual switch; paused bills are skipped. The top switch controls the monthly automatic schedule.
-3. Confirm all details before selecting **Prepare bill**. The helper fills the JomPAY form, selects an exact biller-code result and presses **Check Bill** once, then leaves the remaining steps to you.
-4. Enter and review the amount yourself, check for fees or an existing payment, and decide whether to pay. Never share a bank password, PIN or OTP with the helper or maintainers.
-5. Select **I've paid** only after the official payment app confirms success. This records the bill as paid and may open the next enabled unpaid bill. It does not make or independently verify a payment. Do not use it as a test button.
+1. Add the biller code, Ref-1 and (if needed) Ref-2 from your real bill. Tap the pencil to edit.
+2. Up to three bills, each with its own switch. The top switch turns the monthly run on or off.
+3. **Prepare bill** fills the JomPAY form and presses **Check Bill** once. Then it's your turn.
+4. Enter the amount, check fees and past payments, and decide whether to pay. Never give anyone your password, PIN or OTP.
+5. Tap **I've paid** only after the payment app shows success. It marks the bill paid and may open the next one. Don't use it as a test.
 
-Each phone stores its own settings. Paid records are not synchronized across phones. If the same bill is configured on multiple devices, check the provider's payment history before paying to avoid duplicates. Do not copy another person's references or upload personal details to this repository.
+Each phone keeps its own records. If two phones have the same bill, check the payment history before paying.
 
-## 6. First test and ongoing use
+## 6. First test
 
-- Choose a time when you are not making a payment or using a banking app. Keep the phone unlocked, supervise the run and be ready to authenticate manually if ShopeePay asks for a fingerprint.
-- At the scheduled prompt, tap **Proceed** to start or **Later (1h)** to be reminded later. Swiping the prompt away counts as **Later**. After a phone restart or app update, a check-in that is still due asks again. There is no 60-second countdown and no automatic start when the prompt is ignored. Automatic accessibility switching leaves the service off while awaiting your choice.
-- Start with one daily app enabled and use **Check in now**. Check the official app's result yourself.
-- For bill preparation, stop at the lookup/review stage if you only want to test. Do not enter an amount, proceed through checkout, authorize a payment or mark paid for a test.
-- Verify the helper's accessibility service is off after the run. If your banking app warns, follow the steps below rather than repeatedly running the helper.
-- The monthly attempt is on the 1st at the configured time, after daily check-ins. A locked phone, denied notifications, battery restrictions or changed screens can prevent completion. Subsequent bills depend on **I've paid**. A missed or failed monthly attempt may need manual preparation; do not rely on the helper as your only bill reminder.
+- Pick a time you're not paying anything. Keep the phone unlocked and watch. ShopeePay may ask for your fingerprint.
+- At the prompt: **Proceed** starts, **Later (1h)** waits. Swiping it away = Later. After a restart or update it asks again if a run is still due.
+- Start with one app and tap **Check in now**. Check the result in that app.
+- For a bill test, stop at the review page. Don't enter an amount, pay or tap **I've paid**.
+- Check accessibility is off afterwards.
+- The monthly run is on the 1st after the check-ins. A locked phone, blocked notifications, battery saver or changed screens can stop it. Don't rely on it as your only reminder.
 
-## 7. If a bank flags the app, or you want to stop
+## 7. If a bank blocks you, or to stop
 
-1. Pause the daily app switches and the master monthly switch. Do not start another run.
-2. Turn off **Daily Check-In** in Android Accessibility settings. If a run was interrupted, verify the service has stopped.
-3. If the additional permission was granted, revoke it from your trusted computer:
+1. Turn off the daily switches and the monthly switch.
+2. Turn off **Daily Check-In** in Accessibility settings.
+3. If you gave the extra permission, remove it:
 
 ```powershell
 & $adb -s DEVICE_SERIAL shell pm revoke com.dailycheckin.app android.permission.WRITE_SECURE_SETTINGS
 ```
 
-4. Turn off USB debugging and, if required by the bank, Developer options. Follow the bank's official instructions, which may include uninstalling the helper. Contact the bank through an official channel if access remains blocked. Disabling this service is not a promise that access will be restored.
-5. To remove the helper, uninstall it through Android settings, or use the following command. **Uninstalling deletes this app's locally saved bill details and settings.**
+4. Turn off USB debugging (and Developer options if the bank asks). Follow the bank's instructions; contact them through official channels if still blocked.
+5. To remove the app, uninstall it in Settings or run the command below. **This deletes your saved bill details.**
 
 ```powershell
 & $adb -s DEVICE_SERIAL uninstall com.dailycheckin.app
 ```
 
-Never conceal the helper, rename it to evade detection, or bypass bank/Android security controls. If you suspect a financial account has been compromised, stop using the helper and contact the provider through its official security process.
+Never hide or rename the app to dodge a bank's checks. If you think an account was compromised, stop and contact the provider.
 
-## Review run history
+## Run history
 
-Open **Daily → Run history** to review check-ins and bill preparation from the last seven days (up to 100 attempts). Each entry shows its time, outcome and a suggested next step when needed. “Bill ready for review” means preparation only; verify and pay manually in ShopeePay. An interrupted attempt does not prove success or failure: check the official app before retrying.
+**Daily → Run history** shows the last 7 days (up to 100 attempts): time, result and what to do next. "Bill ready for review" means ready, not paid. An interrupted run may or may not have worked: check the app before retrying.
 
-History stays on your phone and contains no screen text or bill references. New history starts after this update; older last-run logs are removed. Nothing is attached automatically to feedback. Review and redact any screenshot before posting it publicly.
+History stays on your phone, with no screen text or bill references. Blur any screenshot before posting it.
